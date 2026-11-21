@@ -25,6 +25,7 @@ import { writeLastMapPosition } from "~/_utils/last-map-position";
 import {
   separateTerrainSourceID,
   withSeparateTerrainSource,
+  withTerrainDEM,
 } from "~/_utils/terrain-source";
 import { CrossSectionLine } from "./cross-section";
 import {
@@ -89,9 +90,9 @@ export default function MainMapView(props) {
     //     tileserverDomain: SETTINGS.burwellTileDomain,
     //   });
     // }
-    let base = baseStyle;
+    let base = withTerrainDEM(baseStyle);
     if (mapSettings.highResolutionTerrain) {
-      base = withSeparateTerrainSource(baseStyle);
+      base = withSeparateTerrainSource(base);
     }
     return mergeMapStyles(base, macrostratStyle, overlayStyle);
   }, [baseStyle, isDarkMode, compilation, mapSettings.highResolutionTerrain]);

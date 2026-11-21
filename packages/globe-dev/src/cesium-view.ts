@@ -1,6 +1,5 @@
 // Import @types/cesium to use along with CesiumJS
 //import VectorProvider from "@macrostrat/cesium-vector-provider";
-import MapboxTerrainProvider from "@macrostrat/cesium-martini";
 import { useRef, useEffect } from "react";
 import h from "@macrostrat/hyper";
 import CesiumViewer, {
@@ -9,12 +8,14 @@ import CesiumViewer, {
   SatelliteLayer,
   GeologyLayer,
 } from "@macrostrat/cesium-viewer";
-import { useCesium } from "resium";
+import { ImageryLayer, useCesium } from "resium";
 import { createGooglePhotorealistic3DTileset } from "cesium";
 import { MapboxImageryProvider } from "cesium";
-import { elevationLayerURL, mapboxAccessToken } from "@macrostrat-web/settings";
-
-const accessToken = mapboxAccessToken;
+import {
+  MapterhornTiles,
+  createMapterhornHillshadeProvider,
+  createMapterhornTerrainProvider,
+} from "./mapterhorn";
 
 // export function BaseLayer({ enabled = true, style, accessToken, ...rest }) {
 //   const provider = useRef(
@@ -39,19 +40,18 @@ function buildSatelliteLayer({ accessToken }) {
   return provider;
 }
 
-const terrainProvider: any = new MapboxTerrainProvider({
-  hasVertexNormals: false,
-  hasWaterMask: false,
-  accessToken,
-  highResolution: true,
-  skipZoomLevels: (z) => z % 3 != 0,
-  credit: "Mapbox",
-  //urlTemplate: elevationLayerURL,
-});
+// One tile store, so terrain and hillshade share fetched tiles.
+const mapterhornTiles = new MapterhornTiles();
+const terrainProvider = createMapterhornTerrainProvider(
+  mapterhornTiles,
+  (z) => z % 3 != 0
+);
+const hillshadeProvider = createMapterhornHillshadeProvider(mapterhornTiles);
 
 function CesiumView({
   style,
   showGeology,
+  showHillshade = true,
   accessToken,
   showGoogleTiles,
   googleMapsAPIKey,
@@ -91,7 +91,8 @@ function CesiumView({
       //...rest,
     },
     [
-      h(SatelliteLayer, { accessToken, show: true }),
+      h(SatelliteLayer, { accessToken, show: !showHillshade }),
+      h(ImageryLayer, { imageryProvider: hillshadeProvider, show: showHillshade }),
       h(GeologyLayer, { alpha: 0.3, show: showGeology && !showGoogleTiles }),
       h(MapboxLogo),
       // h(GooglePhotorealistic3DTileset, {

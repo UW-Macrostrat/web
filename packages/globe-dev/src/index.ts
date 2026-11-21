@@ -77,6 +77,7 @@ function App({ accessToken }) {
   const [showGoogleTiles, setShowGoogleTiles] = useState(false);
   const [showMapbox, setShowMapbox] = useState(false);
   const [showGeology, setShowGeology] = useState(false);
+  const [showHillshade, setShowHillshade] = useState(true);
   const [position, setPosition] = useState<MapPosition>(
     initialPosition.current
   );
@@ -149,6 +150,11 @@ function App({ accessToken }) {
           show: showGeology,
           setShown: setShowGeology,
         }),
+        h(VisControl, {
+          name: "hillshade",
+          show: showHillshade,
+          setShown: setShowHillshade,
+        }),
         h(Link, { href: mapURL }, "Switch to map"),
         h(GoogleEarthLink, { position }, "Open in Google Earth"),
       ]),
@@ -162,6 +168,7 @@ function App({ accessToken }) {
           showWireframe,
           showInspector,
           showGeology,
+          showHillshade,
           showGoogleTiles,
           highResolution: true,
           displayQuality: DisplayQuality.High,
