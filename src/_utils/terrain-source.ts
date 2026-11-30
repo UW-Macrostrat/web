@@ -30,6 +30,27 @@ export function withSeparateTerrainSource(style) {
   return next;
 }
 
+/** Mapbox Terrain-DEM v1: about a third of Terrain-RGB v1's bytes per area,
+ * and still updated by Mapbox, unlike Terrain-RGB. */
+const TERRAIN_DEM_SOURCE = {
+  type: "raster-dem",
+  url: "mapbox://mapbox.mapbox-terrain-dem-v1",
+  tileSize: 512,
+  maxzoom: 14,
+};
+
+/** A base style whose elevation sources all read Terrain-DEM v1, keeping their
+ * IDs so the hillshade and terrain that name them are unchanged. */
+export function withTerrainDEM(style) {
+  if (style?.sources == null) return style;
+  const sources = { ...style.sources };
+  for (const [id, source] of Object.entries<any>(sources)) {
+    if (source.type != "raster-dem") continue;
+    sources[id] = { ...TERRAIN_DEM_SOURCE };
+  }
+  return { ...style, sources };
+}
+
 /** The terrain source to pass `MapView` for a style built with
  * `withSeparateTerrainSource`, if it has one. */
 export function separateTerrainSourceID(style): string | null {
