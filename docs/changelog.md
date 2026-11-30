@@ -9,6 +9,10 @@ a single interface are recorded in that interface's own changelog, such as the
 [map interface changelog](map/changelog.md); the map's 4.x releases predate this
 file and are recorded only there.
 
+## 5.5.5
+
+_November 30, 2026_
+
 ## 5.5.4
 
 _November 2026_
