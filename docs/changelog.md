@@ -9,9 +9,13 @@ a single interface are recorded in that interface's own changelog, such as the
 [map interface changelog](map/changelog.md); the map's 4.x releases predate this
 file and are recorded only there.
 
-## 5.5.5
+## 5.6.0
 
 _November 30, 2026_
+
+- Improve column page display
+- New "nearby columns" view for column pages
+- Improve correlation diagram
 
 ## 5.5.4
 
