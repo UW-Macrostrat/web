@@ -52,6 +52,7 @@ export function Page() {
         editor: editAtoms,
         showSearch: false,
         editActions: memberActions,
+        layout: "cards",
       }),
     ]),
     map: h(CompilationMap),

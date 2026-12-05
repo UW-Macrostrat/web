@@ -62,7 +62,13 @@ export interface CompilationTreeProps {
   showSearch?: boolean;
   /** Page-specific controls on each row while editing. */
   editActions?: ((node: GraphNode) => ReactNode) | null;
+  /** `cards` nests compilations as cards holding their members, and flows a run
+   * of maps as a grid — for a wide page. `rows` is the indented list, for a
+   * narrow column or a popover. */
+  layout?: TreeLayout;
 }
+
+export type TreeLayout = "rows" | "cards";
 
 /** The edit atoms, for rows at any depth — context rather than a prop threaded
  * through every level of the recursion. */
@@ -70,6 +76,7 @@ const EditorContext = createContext<CompilationEditAtoms | null>(null);
 const EditActionsContext = createContext<
   ((node: GraphNode) => ReactNode) | null
 >(null);
+const LayoutContext = createContext<TreeLayout>("rows");
 
 export function CompilationTree({
   atoms,
@@ -79,6 +86,7 @@ export function CompilationTree({
   editor = null,
   showSearch = true,
   editActions = null,
+  layout = "rows",
 }: CompilationTreeProps) {
   let treeToolbar = null;
   if (showSearch || toolbar != null) {
@@ -91,10 +99,14 @@ export function CompilationTree({
     h(
       EditActionsContext.Provider,
       { value: editActions },
-      h("div.compilation-tree", [
-        treeToolbar,
-        h(TreeBody, { atoms, showStandalone, onSelect }),
-      ])
+      h(
+        LayoutContext.Provider,
+        { value: layout },
+        h("div.compilation-tree", { className: `layout-${layout}` }, [
+          treeToolbar,
+          h(TreeBody, { atoms, showStandalone, onSelect }),
+        ])
+      )
     )
   );
 }
@@ -225,9 +237,10 @@ function StandaloneGroup({ atoms, onSelect }) {
 
   let members = null;
   if (open) {
-    members = h(
-      "ul.tree",
-      nodes.map((node) =>
+    members = h(MemberGroup, {
+      className: "tree",
+      rows: nodes.map((node) => ({ node })),
+      render: ({ node }) =>
         h(TreeNode, {
           key: node.source_id,
           atoms,
@@ -235,9 +248,8 @@ function StandaloneGroup({ atoms, onSelect }) {
           onSelect,
           path: `standalone/${node.source_id}`,
           depth: 1,
-        })
-      )
-    );
+        }),
+    });
   }
 
   return h("li.tree-node.standalone-group", [
@@ -287,6 +299,7 @@ function TreeNode({
   const focusResolved = useAtomValue(atoms.focusResolvedIds);
   const [focusSlug, setFocus] = useAtom(atoms.focusSlug);
   const editing = useEditing();
+  const layout = useContext(LayoutContext);
 
   const edges = children.get(node.source_id) ?? [];
   const memberRows = edges
@@ -339,12 +352,21 @@ function TreeNode({
   // Scoped to the selection, the root is the selection; marking it says nothing.
   if (isSelected && !atoms.focusAsRoot) classNames.push("selected");
   if (focusResolved.has(node.source_id)) classNames.push("resolved");
+  if (layout === "cards") {
+    classNames.push("card");
+    if (node.is_compilation) {
+      classNames.push("container");
+    } else {
+      classNames.push("leaf");
+    }
+  }
 
   let selectTitle = "Show this compilation";
   if (isSelected) selectTitle = "Clear the selection";
 
+  // Tier bands carry the priority while editing, and always as cards
   let priority = edge?.priority ?? null;
-  if (editing) priority = null;
+  if (editing || layout === "cards") priority = null;
 
   const selectThis = () => {
     let next: string | null = node.slug;
@@ -408,11 +430,13 @@ function useEditing() {
   return useAtomValue(editor?.editing ?? noEditing);
 }
 
-/** A compilation's members: a plain list, or — while editing a topological
- * compilation — grouped into priority tiers, with a gap above, between and below
- * them that a drop turns into a new tier. */
+/** A compilation's members: a plain list, or grouped into priority tiers —
+ * while editing a topological compilation, with a gap above, between and below
+ * them that a drop turns into a new tier; and as cards, where the bands replace
+ * each member's priority line. */
 function MemberList({ atoms, compilation, rows, onSelect, path, depth }) {
   const editing = useEditing();
+  const layout = useContext(LayoutContext);
   const graph = useAtomValue(atoms.graph);
 
   const renderRow = ({ edge: e, node: child }) =>
@@ -426,14 +450,18 @@ function MemberList({ atoms, compilation, rows, onSelect, path, depth }) {
       depth: depth + 1,
     });
 
+  const topological =
+    assemblyModeOf(graph, compilation.source_id) === "topological";
+  const tiers = tiersOf(rows);
   let tiered = false;
-  if (editing) {
-    tiered = assemblyModeOf(graph, compilation.source_id) === "topological";
+  if (editing) tiered = topological;
+  // A single band says nothing outside editing
+  if (layout === "cards" && !editing) tiered = topological && tiers.length > 1;
+  if (!tiered) {
+    return h(MemberGroup, { className: "tree", rows, render: renderRow });
   }
-  if (!tiered) return h("ul.tree", rows.map(renderRow));
 
   const id = compilation.source_id;
-  const tiers = tiersOf(rows);
   const items = [
     h(TierGap, {
       key: "gap-top",
@@ -452,7 +480,11 @@ function MemberList({ atoms, compilation, rows, onSelect, path, depth }) {
         h(TierLabel, {
           target: { compilation_id: id, kind: "tier", priority: tier.priority },
         }),
-        h("ul.tier-members", tier.rows.map(renderRow)),
+        h(MemberGroup, {
+          className: "tier-members",
+          rows: tier.rows,
+          render: renderRow,
+        }),
       ]),
       h(TierGap, {
         key: `gap-${tier.priority}`,
@@ -466,6 +498,41 @@ function MemberList({ atoms, compilation, rows, onSelect, path, depth }) {
     );
   });
   return h("ul.tree.tiered", items);
+}
+
+/** Sibling rows: one after another, or as cards, where each run of maps shares
+ * a flowing grid and a compilation, which holds its own members, spans it. */
+function MemberGroup<T extends { node: GraphNode }>({
+  className,
+  rows,
+  render,
+}: {
+  className: string;
+  rows: T[];
+  render: (row: T) => ReactNode;
+}) {
+  const layout = useContext(LayoutContext);
+  if (layout === "rows") return h("ul", { className }, rows.map(render));
+
+  const items: ReactNode[] = [];
+  let run: ReactNode[] = [];
+  const endRun = () => {
+    if (run.length === 0) return;
+    items.push(
+      h("li.card-run", { key: `run-${items.length}` }, h("ul.card-grid", run))
+    );
+    run = [];
+  };
+  for (const row of rows) {
+    if (row.node.is_compilation) {
+      endRun();
+      items.push(render(row));
+    } else {
+      run.push(render(row));
+    }
+  }
+  endRun();
+  return h("ul", { className }, items);
 }
 
 function TierLabel({ target }: { target: DropTarget }) {
