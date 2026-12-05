@@ -18,6 +18,7 @@ import {
   formatArea,
   nodeName,
   ScaleFilter,
+  scaleOrder,
   TreeSearch,
   type GraphNode,
 } from "~/components/compilation-tree";
@@ -52,7 +53,7 @@ export function CompilationToolbar() {
       pinned: true,
       content: h(TreeSearch, { atoms: treeAtoms }),
     },
-    { id: "scale", priority: 1, content: h(ScaleFilter, { atoms: treeAtoms }) },
+    { id: "scale", pinned: true, content: h(ScaleButton) },
     { id: "display", pinned: true, content: h(DisplayButton) },
   ];
   const end: ToolbarItem[] = [];
@@ -82,6 +83,24 @@ export function CompilationToolbar() {
     h(Toolbar, { className: "toolbar-row", start: controls, end }),
     tagRow,
   ]);
+}
+
+/** The scale filter behind a button naming the selection, so it costs one
+ * button's width and drops to its icon when the bar is narrow. */
+function ScaleButton() {
+  const scales = useAtomValue(treeAtoms.scaleFilter);
+  let text = "All scales";
+  if (scales.length > 0) {
+    text = scaleOrder.filter((s) => scales.includes(s)).join(", ");
+  }
+  let intent: "primary" | "none" = "none";
+  if (scales.length > 0) intent = "primary";
+
+  return h(
+    ToolbarDropdown,
+    { content: h("div.scale-popover", h(ScaleFilter, { atoms: treeAtoms })) },
+    h(ToolbarButton, { icon: "filter", minimal: true, intent, text })
+  );
 }
 
 /** How the list is arranged and what the map draws of it: settings about the
