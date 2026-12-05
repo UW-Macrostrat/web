@@ -13,8 +13,8 @@
  * `expand` switches both from the units a compilation presents to the maps it
  * ultimately resolves to — the same distinction the carto tiles are drawn at.
  *
- * Selected rows are highlighted by `slug` within the same sources, so selection
- * costs no extra request.
+ * What the selection resolves to is drawn in the tree's blue, matched by `slug`
+ * within the same sources, so selection costs no extra request.
  */
 
 import { burwellTileDomain, mapboxAccessToken } from "@macrostrat-web/settings";
@@ -26,7 +26,13 @@ import { useAtom, useAtomValue } from "jotai";
 import { useCallback, useMemo } from "react";
 
 import { basemapStyle, Basemap } from "~/components";
-import { basemapAtom, useBasemapTransform } from "~/_utils/basemap";
+import {
+  basemapAtom,
+  useBasemapControls,
+  useBasemapTransform,
+} from "~/_utils/basemap";
+import { MapSettingsOverlay } from "~/components/map-settings";
+import { Switch } from "@blueprintjs/core";
 import { macrostratCartoStyle } from "~/_utils/map-layers";
 import { lastMapPositionAtom } from "~/_utils/last-map-position";
 import { MapMarker } from "@macrostrat/map-interface";
@@ -34,15 +40,23 @@ import { layoutShellAtom } from "~/layouts/hybrid";
 
 import {
   expandMembersAtom,
-  focusNodeAtom,
   focusSlugAtom,
+  hiddenMemberSlugsAtom,
   pointAtom,
+  resolvedSlugsAtom,
   showCartoAtom,
   showFacesAtom,
   showFootprintsAtom,
   visibleSlugsAtom,
   type Point,
 } from "./state";
+
+/** The tree's colour for what the selection resolves to (`tree.module.sass`),
+ * which the faces are drawn in too. */
+function contentColor(inDarkMode: boolean) {
+  if (inDarkMode) return "#7bb5ff";
+  return "#2b6cb0";
+}
 
 /** Fallback focus: `carto`, the served map, whose faces the tile routes pick by
  * the tile's zoom band -- so the map is never blank before anything is picked. */
@@ -101,8 +115,29 @@ function CompilationMapInner({ shell }) {
       standalone,
       height: "100%",
     },
-    h(MapMarker, { position: point, setPosition })
+    [
+      h(MapMarker, { key: "marker", position: point, setPosition }),
+      h(CompilationMapSettings, { key: "settings", shell }),
+    ]
   );
+}
+
+/** The base map and the Macrostrat map, behind a gear. On the right in the map
+ * shell, whose navbar and list float on the left. */
+function CompilationMapSettings({ shell }) {
+  const controls = useBasemapControls();
+  const [showCarto, setShowCarto] = useAtom(showCartoAtom);
+  let align: "start" | "end" = "start";
+  if (shell === "map") align = "end";
+  return h(MapSettingsOverlay, {
+    controls,
+    align,
+    settings: h(Switch, {
+      label: "Macrostrat map",
+      checked: showCarto,
+      onChange: (evt) => setShowCarto(evt.currentTarget.checked),
+    }),
+  });
 }
 
 function useOverlayStyles() {
@@ -116,13 +151,8 @@ function useOverlayStyles() {
   // Drawn set: whatever the tree is showing after its filters, matched by slug
   // — what both tile layers carry. Null means no filter, so draw everything.
   const visibleSlugs = useAtomValue(visibleSlugsAtom);
-  // The selected node is highlighted within the same sources, so selection
-  // costs no extra request.
-  const focusNode = useAtomValue(focusNodeAtom);
-  const highlighted = useMemo(() => {
-    if (focusNode == null) return [];
-    return [focusNode.slug];
-  }, [focusNode]);
+  const hiddenSlugs = useAtomValue(hiddenMemberSlugsAtom);
+  const resolvedSlugs = useAtomValue(resolvedSlugsAtom);
 
   return useMemo(() => {
     const styles = [];
@@ -131,12 +161,19 @@ function useOverlayStyles() {
     }
     if (showFaces) {
       styles.push(
-        facesStyle(focusSlug, expand, inDarkMode, visibleSlugs, highlighted)
+        facesStyle(focusSlug, expand, inDarkMode, visibleSlugs)
       );
     }
     if (showFootprints) {
       styles.push(
-        footprintStyle(focusSlug, expand, inDarkMode, visibleSlugs, highlighted)
+        footprintStyle(
+          focusSlug,
+          expand,
+          inDarkMode,
+          visibleSlugs,
+          hiddenSlugs,
+          resolvedSlugs
+        )
       );
     }
     return styles;
@@ -148,7 +185,8 @@ function useOverlayStyles() {
     showFaces,
     showCarto,
     visibleSlugs,
-    highlighted,
+    hiddenSlugs,
+    resolvedSlugs,
   ]);
 }
 
@@ -157,6 +195,15 @@ function useOverlayStyles() {
 function visibilityFilter(slugs: string[] | null): any {
   if (slugs == null) return null;
   return ["in", ["get", "slug"], ["literal", slugs]];
+}
+
+/** The tree's filter, less the member kinds switched off in the toolbar. */
+function footprintFilter(visible: string[] | null, hidden: string[]): any {
+  const filter = visibilityFilter(visible);
+  if (hidden.length === 0) return filter;
+  const exclude = ["!", ["in", ["get", "slug"], ["literal", hidden]]];
+  if (filter == null) return exclude;
+  return ["all", filter, exclude];
 }
 
 function withFilter(layer: any, filter: any) {
@@ -169,11 +216,19 @@ function footprintStyle(
   expand: boolean,
   inDarkMode: boolean,
   visible: string[] | null,
-  highlighted: string[]
+  hidden: string[],
+  resolved: string[]
 ) {
   const tone = inDarkMode ? 235 : 30;
-  const color = `rgb(${tone}, ${tone}, ${tone})`;
-  const filter = visibilityFilter(visible);
+  const grey = `rgb(${tone}, ${tone}, ${tone})`;
+  // Blue where the tree's row is blue, so list and map mark the same maps
+  const color = [
+    "case",
+    ["in", ["get", "slug"], ["literal", resolved]],
+    contentColor(inDarkMode),
+    grey,
+  ];
+  const filter = footprintFilter(visible, hidden);
 
   return {
     version: 8,
@@ -208,16 +263,6 @@ function footprintStyle(
         },
         filter
       ),
-      // The selection, drawn over the rest rather than instead of it, so a
-      // selected map is read in the context of its neighbours.
-      {
-        id: "compilation-maps-selected",
-        type: "line",
-        source: "compilation-maps",
-        "source-layer": "maps",
-        filter: ["in", ["get", "slug"], ["literal", highlighted]],
-        paint: { "line-color": "#f5a623", "line-width": 2.5 },
-      },
     ],
   };
 }
@@ -226,11 +271,10 @@ function facesStyle(
   slug: string,
   expand: boolean,
   inDarkMode: boolean,
-  visible: string[] | null,
-  highlighted: string[]
+  visible: string[] | null
 ) {
   const filter = visibilityFilter(visible);
-  const color = inDarkMode ? "#7bb5ff" : "#2b6cb0";
+  const color = contentColor(inDarkMode);
 
   return {
     version: 8,
@@ -269,14 +313,6 @@ function facesStyle(
         },
         filter
       ),
-      {
-        id: "compilation-faces-selected",
-        type: "fill",
-        source: "compilation-faces",
-        "source-layer": "map_faces",
-        filter: ["in", ["get", "slug"], ["literal", highlighted]],
-        paint: { "fill-color": "#f5a623", "fill-opacity": 0.3 },
-      },
     ],
   };
 }

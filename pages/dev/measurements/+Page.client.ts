@@ -14,13 +14,14 @@ import { atom, useAtom, useAtomValue } from "jotai";
 import { fetchAPIV2Result, fetchPGData } from "~/_utils";
 import {
   basemapAtom,
-  showLabelsAtom,
+  useBasemapControls,
   useBasemapTransform,
 } from "~/_utils/basemap";
 import { macrostratCartoStyle } from "~/_utils/map-layers";
 import { atomWithSearchParam } from "~/_utils/url-atoms";
-import { BaseLayerForm, basemapStyle } from "~/components";
+import { basemapStyle } from "~/components";
 import { MapPageNavbar } from "~/components/map-navbar/map-page-navbar";
+import { MapSettingsButton } from "~/components/map-settings";
 import { Measurement } from "./measurement.ts";
 import { usePageContext } from "vike-react/usePageContext";
 
@@ -72,6 +73,7 @@ function Map({ types }) {
   const isEnabled = dark?.isEnabled;
 
   const basemap = useAtomValue(basemapAtom);
+  const controls = useBasemapControls();
   const showCarto = useAtomValue(showCartoAtom);
 
   const baseStyle = basemapStyle(basemap, isEnabled);
@@ -136,11 +138,15 @@ function Map({ types }) {
   return h(
     MapAreaContainer,
     {
-      navbar: h(MapPageNavbar, {
-        isOpen,
-        onToggle: () => setOpen(!isOpen),
-        width: PANEL_WIDTH,
-      }),
+      navbar: h(
+        MapPageNavbar,
+        {
+          isOpen,
+          onToggle: () => setOpen(!isOpen),
+          width: PANEL_WIDTH,
+        },
+        h(MapSettingsButton, { controls, iconOnly: true, darkMode: true })
+      ),
       contextPanel,
       contextPanelOpen: isOpen,
     },
@@ -383,12 +389,10 @@ function Panel({
   ]);
 }
 
-/** Contextual map layers, shared with the other map pages: the Macrostrat
- * geologic map beneath the measurements, plus the basemap/labels form. */
+/** Contextual map layers: the Macrostrat geologic map beneath the
+ * measurements. */
 function MapLayerControls() {
-  const [basemap, setBasemap] = useAtom(basemapAtom);
   const [showCarto, setShowCarto] = useAtom(showCartoAtom);
-  const [showLabels, setShowLabels] = useAtom(showLabelsAtom);
 
   return h("div.map-layer-controls", [
     h(Switch, {
@@ -397,7 +401,6 @@ function MapLayerControls() {
       checked: showCarto,
       onChange: (evt) => setShowCarto(evt.currentTarget.checked),
     }),
-    h(BaseLayerForm, { basemap, setBasemap, showLabels, setShowLabels }),
   ]);
 }
 

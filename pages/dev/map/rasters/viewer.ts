@@ -53,12 +53,13 @@ import { useMapEaseTo } from "@macrostrat/mapbox-react";
 import { buildMacrostratStyle } from "@macrostrat/map-styles";
 import {
   basemapAtom,
-  showLabelsAtom,
+  useBasemapControls,
   useBasemapTransform,
 } from "~/_utils/basemap";
 import { atomWithSearchParam } from "~/_utils/url-atoms";
-import { BaseLayerForm, basemapStyle, ExpandablePanel } from "~/components";
+import { basemapStyle, ExpandablePanel } from "~/components";
 import { MapPageNavbar } from "~/components/map-navbar/map-page-navbar";
+import { MapSettingsButton } from "~/components/map-settings";
 import { lastMapPositionAtom } from "~/_utils/last-map-position";
 import styles from "./viewer.module.sass";
 
@@ -134,6 +135,7 @@ export function RasterLayerViewer({ config }: { config: RasterViewerConfig }) {
   const [mapPosition, setMapPosition] = useAtom(lastMapPositionAtom);
 
   const basemap = useAtomValue(basemapAtom);
+  const controls = useBasemapControls();
   const showGeology = useAtomValue(showGeologyAtom);
   const showFootprints = useAtomValue(showFootprintsAtom);
   const rasterOverlayStyle = useAtomValue(mapOverlayStyleAtom);
@@ -188,11 +190,15 @@ export function RasterLayerViewer({ config }: { config: RasterViewerConfig }) {
   return h(
     MapAreaContainer,
     {
-      navbar: h(MapPageNavbar, {
-        isOpen,
-        onToggle: () => setOpen(!isOpen),
-        width: PANEL_WIDTH,
-      }),
+      navbar: h(
+        MapPageNavbar,
+        {
+          isOpen,
+          onToggle: () => setOpen(!isOpen),
+          width: PANEL_WIDTH,
+        },
+        h(MapSettingsButton, { controls, iconOnly: true, darkMode: true })
+      ),
       contextPanel: h(
         PanelCard,
         { style: { width: `${PANEL_WIDTH}px` } },
@@ -677,8 +683,6 @@ function footprintsStyle(baseURL: string) {
 /* -- Panel ---------------------------------------------------------------- */
 
 function MapSelectorPanel() {
-  const [basemap, setBasemap] = useAtom(basemapAtom);
-  const [showLabels, setShowLabels] = useAtom(showLabelsAtom);
   const [showGeology, setShowGeology] = useAtom(showGeologyAtom);
   const [showFootprints, setShowFootprints] = useAtom(showFootprintsAtom);
 
@@ -700,7 +704,6 @@ function MapSelectorPanel() {
       onChange: (evt) => setShowFootprints(evt.currentTarget.checked),
     }),
     h(LayerErrorReporter),
-    h(BaseLayerForm, { basemap, setBasemap, showLabels, setShowLabels }),
   ]);
 }
 

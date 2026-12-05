@@ -19,10 +19,10 @@ import { HybridPage, HybridPersona } from "~/layouts/hybrid";
 
 import { CompilationTree, emptyGraph } from "~/components/compilation-tree";
 
-import { CompilationAssistant } from "./assistant";
+import { CompilationAssistant, PointLoader } from "./assistant";
 import { CompilationNotices, memberActions } from "./editor";
 import { CompilationToolbar } from "./toolbar";
-import { editAtoms, graphAtom, treeAtoms } from "./state";
+import { assistantIdleAtom, editAtoms, graphAtom, treeAtoms } from "./state";
 import { onDemand } from "~/_utils";
 
 // The map pulls in mapbox-gl, which has no business in the server bundle.
@@ -56,5 +56,7 @@ export function Page() {
     ]),
     map: h(CompilationMap),
     assistant: h(CompilationAssistant),
+    assistantIdle: assistantIdleAtom,
+    wrap: (shell) => h([h(PointLoader, { key: "point" }), shell]),
   });
 }

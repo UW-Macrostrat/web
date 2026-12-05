@@ -57,7 +57,6 @@ import { atomWithSearchParam } from "~/_utils/url-atoms";
 import { tileRequestTransform } from "~/_utils/compilations";
 import { withSeparateTerrainSource } from "~/_utils/terrain-source";
 import {
-  BaseLayerForm,
   Basemap,
   basemapStyle,
   DevLink,
@@ -72,6 +71,7 @@ import {
   LegendEntryDetailView,
   sortByAge,
 } from "~/components/map-legend";
+import { MapSettingsButton } from "~/components/map-settings";
 import { GeologicMapInfo } from "../../map/map-interface/components/info-drawer/geo-map";
 import { fetchMapInfo } from "./fetch";
 import { NeighborMaps } from "./neighbors";
@@ -421,7 +421,10 @@ function PanelControls({ tileJSON }) {
   return h("div.panel-controls", [
     h(MenuButtons),
     h(MapControls, { tileJSON }),
-    h(BaseLayerForm, { basemap, setBasemap, showLabels, setShowLabels }),
+    h(MapSettingsButton, {
+      controls: { basemap, setBasemap, showLabels, setShowLabels },
+      darkMode: true,
+    }),
   ]);
 }
 

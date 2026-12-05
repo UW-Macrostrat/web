@@ -9,6 +9,10 @@ import { ErrorBoundary } from "@macrostrat/ui-components";
 import { useMapStyleOperator } from "@macrostrat/mapbox-react";
 import mapboxgl from "mapbox-gl";
 import { navigate as vikeNavigate } from "vike/client/router";
+import {
+  MapSettingsOverlay,
+  useInsetMapStyleProps,
+} from "~/components/map-settings";
 
 export function ColumnMapContainer(props: {
   columnIDs?: number[] | null;
@@ -32,16 +36,20 @@ function ColumnsMapInner({
 }) {
   const columnBaseData = useMacrostratColumns(projectID, inProcess) ?? [];
 
-  const columnData = columnBaseData.filter((col) =>
-    columnIDs?.includes(col.id)
-  );
+  // No ids means the whole project, not none of it
+  let columnData = columnBaseData;
+  if (columnIDs != null) {
+    columnData = columnBaseData.filter((col) => columnIDs.includes(col.id));
+  }
 
-  return h(
-    "div",
-    { className },
+  // The basemap and labels the other column maps share
+  const styleProps = useInsetMapStyleProps();
+
+  return h("div", { className }, [
     h(
       ColumnNavigationMap,
       {
+        ...styleProps,
         style: { height: "100%" },
         accessToken: mapboxAccessToken,
         onSelectColumn: (col) => {
@@ -56,8 +64,9 @@ function ColumnsMapInner({
         projectID,
       },
       h(FitBounds, { columnData })
-    )
-  );
+    ),
+    h(MapSettingsOverlay),
+  ]);
 }
 
 function FitBounds({ columnData }) {

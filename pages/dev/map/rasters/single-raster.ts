@@ -26,13 +26,14 @@ import { atom, useAtom, useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   basemapAtom,
-  showLabelsAtom,
+  useBasemapControls,
   useBasemapTransform,
 } from "~/_utils/basemap";
 import { getTileToken } from "~/_utils/tile-token";
 import { atomWithSearchParam } from "~/_utils/url-atoms";
-import { BaseLayerForm, basemapStyle } from "~/components";
+import { basemapStyle } from "~/components";
 import { MapPageNavbar } from "~/components/map-navbar/map-page-navbar";
+import { MapSettingsButton } from "~/components/map-settings";
 import styles from "./viewer.module.sass";
 
 const h = hyper.styled(styles);
@@ -141,6 +142,7 @@ export function SingleRasterViewer({ id }: { id: string }) {
   const [isOpen, setOpen] = useState(true);
   const dark = useDarkMode();
   const basemap = useAtomValue(basemapAtom);
+  const controls = useBasemapControls();
   const rescale = useAtomValue(rescaleAtom);
   const opacity = useAtomValue(opacityAtom);
   const { description, error } = useRasterDescription(baseURL);
@@ -165,11 +167,15 @@ export function SingleRasterViewer({ id }: { id: string }) {
   return h(
     MapAreaContainer,
     {
-      navbar: h(MapPageNavbar, {
-        isOpen,
-        onToggle: () => setOpen(!isOpen),
-        width: PANEL_WIDTH,
-      }),
+      navbar: h(
+        MapPageNavbar,
+        {
+          isOpen,
+          onToggle: () => setOpen(!isOpen),
+          width: PANEL_WIDTH,
+        },
+        h(MapSettingsButton, { controls, iconOnly: true, darkMode: true })
+      ),
       contextPanel: h(
         PanelCard,
         { style: { width: `${PANEL_WIDTH}px` } },
@@ -207,9 +213,6 @@ function RasterPanel({
   description: RasterDescription | null;
   error: string | null;
 }) {
-  const [basemap, setBasemap] = useAtom(basemapAtom);
-  const [showLabels, setShowLabels] = useAtom(showLabelsAtom);
-
   let status = h("p", "Reading the raster…");
   if (error != null) {
     status = h(
@@ -226,7 +229,6 @@ function RasterPanel({
     status,
     h(RescaleControl, { hasColormap: description?.hasColormap ?? false }),
     h(OpacitySlider),
-    h(BaseLayerForm, { basemap, setBasemap, showLabels, setShowLabels }),
   ]);
 }
 

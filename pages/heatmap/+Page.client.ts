@@ -31,9 +31,9 @@ import {
   PageBreadcrumbsInternal,
   PageTitle,
   usePageBreadcrumbs,
-  BaseLayerForm,
   basemapStyle,
 } from "~/components";
+import { MapSettingsButton } from "~/components/map-settings";
 import {
   REQUEST_RAMP,
   requestStatsStyle,
@@ -43,7 +43,7 @@ import {
 import styles from "./main.module.scss";
 import {
   basemapAtom,
-  showLabelsAtom,
+  useBasemapControls,
   useBasemapTransform,
 } from "~/_utils/basemap";
 
@@ -216,6 +216,7 @@ function NavbarHeader({
   onToggle: () => void;
 }) {
   const trail = usePageBreadcrumbs().slice(0, -1);
+  const controls = useBasemapControls();
 
   return h("div.navbar-header", [
     h(PageBreadcrumbsInternal, {
@@ -226,6 +227,7 @@ function NavbarHeader({
     h("div.title-row", [
       h(PageTitle, { headingLevel: 2 }),
       h(Spacer),
+      h(MapSettingsButton, { controls, iconOnly: true, darkMode: true }),
       h(MapLoadingButton, { active: isOpen, onClick: onToggle, large: false }),
     ]),
   ]);
@@ -235,8 +237,6 @@ function LayerPanel() {
   const [showRequests, setShowRequests] = useAtom(showRequestsAtom);
   const [showAccessAll, setShowAccessAll] = useAtom(showAccessAllAtom);
   const [showAccessToday, setShowAccessToday] = useAtom(showAccessTodayAtom);
-  const [basemap, setBasemap] = useAtom(basemapAtom);
-  const [showLabels, setShowLabels] = useAtom(showLabelsAtom);
 
   let legend = null;
   if (showRequests) legend = h(RequestLegend);
@@ -264,7 +264,6 @@ function LayerPanel() {
         onChange: (e) => setShowAccessToday(e.currentTarget.checked),
       }),
     ]),
-    h(BaseLayerForm, { basemap, setBasemap, showLabels, setShowLabels }),
   ]);
 }
 

@@ -27,15 +27,14 @@ import {
   zoomOffsetAtom,
 } from "./lib.ts";
 import { useCallback } from "react";
-import { BaseLayerForm } from "~/components";
-import { basemapAtom, showLabelsAtom } from "~/_utils/basemap";
+import { MapSettingsButton } from "~/components/map-settings";
+import { useBasemapControls } from "~/_utils/basemap";
 import h from "./main.module.scss";
 import { PrimitiveAtom, useAtom, useAtomValue } from "jotai";
 
 export function CachePanel() {
   const [mode, setMode] = useAtom(expireModeAtom);
-  const [basemap, setBasemap] = useAtom(basemapAtom);
-  const [showLabels, setShowLabels] = useAtom(showLabelsAtom);
+  const controls = useBasemapControls();
   const [selectedMaps, setSelectedMaps] = useAtom(selectedMapsAtom);
   const expireBbox = useAtomValue(viewportBboxAtom);
   const [zoom, setZoom] = useAtom(zoomAtom);
@@ -129,7 +128,7 @@ export function CachePanel() {
       label: "Macrostrat map",
       atom: showCartoAtom,
     }),
-    h(BaseLayerForm, { basemap, setBasemap, showLabels, setShowLabels }),
+    h(MapSettingsButton, { controls }),
   ]);
 }
 

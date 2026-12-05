@@ -26,13 +26,14 @@ import { FormGroup, SegmentedControl, Switch, Tag } from "@blueprintjs/core";
 import { atom, useAtom, useAtomValue } from "jotai";
 import {
   basemapAtom,
-  showLabelsAtom,
+  useBasemapControls,
   useBasemapTransform,
 } from "~/_utils/basemap";
 import { atomWithSearchParam } from "~/_utils/url-atoms";
 import { lastMapPositionAtom } from "~/_utils/last-map-position";
-import { BaseLayerForm, basemapStyle } from "~/components";
+import { basemapStyle } from "~/components";
 import { MapPageNavbar } from "~/components/map-navbar/map-page-navbar";
+import { MapSettingsButton } from "~/components/map-settings";
 import styles from "./main.module.sass";
 
 const h = hyper.styled(styles);
@@ -134,6 +135,7 @@ export function Page() {
 
   const basemap = useAtomValue(basemapAtom);
   const baseStyle = basemapStyle(basemap, isEnabled);
+  const controls = useBasemapControls();
 
   const orientation = useAtomValue(orientationAtom);
   const [beforeVersion, afterVersion] = useAtomValue(sidesAtom);
@@ -173,11 +175,15 @@ export function Page() {
   return h(
     MapAreaContainer,
     {
-      navbar: h(MapPageNavbar, {
-        isOpen,
-        onToggle: () => setOpen(!isOpen),
-        width: PANEL_WIDTH,
-      }),
+      navbar: h(
+        MapPageNavbar,
+        {
+          isOpen,
+          onToggle: () => setOpen(!isOpen),
+          width: PANEL_WIDTH,
+        },
+        h(MapSettingsButton, { controls, iconOnly: true, darkMode: true })
+      ),
       contextPanel,
       contextPanelOpen: isOpen,
     },
@@ -196,8 +202,6 @@ export function Page() {
 function ComparePanel() {
   const [orientation, setOrientation] = useAtom(orientationAtom);
   const [v2First, setV2First] = useAtom(v2FirstAtom);
-  const [basemap, setBasemap] = useAtom(basemapAtom);
-  const [showLabels, setShowLabels] = useAtom(showLabelsAtom);
   const [beforeVersion, afterVersion] = useAtomValue(sidesAtom);
 
   let sideLabels = ["Left", "Right"];
@@ -234,7 +238,6 @@ function ComparePanel() {
         onValueChange: (value) => setOrientation(value as CompareOrientation),
       })
     ),
-    h(BaseLayerForm, { basemap, setBasemap, showLabels, setShowLabels }),
   ]);
 }
 

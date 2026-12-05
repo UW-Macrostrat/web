@@ -43,13 +43,14 @@ import { loadable } from "jotai/utils";
 import { useCallback, useEffect, useState } from "react";
 import {
   basemapAtom,
-  showLabelsAtom,
+  useBasemapControls,
   useBasemapTransform,
 } from "~/_utils/basemap";
 import { locationAtom } from "~/_utils/url-atoms";
 import { lastMapPositionAtom } from "~/_utils/last-map-position";
 import { hashWithMapPosition, initialMapPosition } from "~/_utils/map-position";
-import { BaseLayerForm, basemapStyle, PageBreadcrumbs } from "~/components";
+import { basemapStyle, PageBreadcrumbs } from "~/components";
+import { MapSettingsButton } from "~/components/map-settings";
 import {
   LegendEntries,
   LegendEntryDetailView,
@@ -322,8 +323,7 @@ function LegendPanel() {
  * controls. It sits in the panel's header, so it stays put while the legend
  * scrolls beneath it. */
 function PageHeader() {
-  const [basemap, setBasemap] = useAtom(basemapAtom);
-  const [showLabels, setShowLabels] = useAtom(showLabelsAtom);
+  const controls = useBasemapControls();
 
   return h("header.page-header", [
     h(PageBreadcrumbs, { separateTitle: false }),
@@ -331,7 +331,7 @@ function PageHeader() {
       "Legend entries for the units in view, youngest first. Click a unit on ",
       "the map or in the list to isolate it.",
     ]),
-    h(BaseLayerForm, { basemap, setBasemap, showLabels, setShowLabels }),
+    h(MapSettingsButton, { controls, darkMode: true }),
   ]);
 }
 

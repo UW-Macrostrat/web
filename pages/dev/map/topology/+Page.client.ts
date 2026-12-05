@@ -46,13 +46,13 @@ import { atom, useAtom, useAtomValue } from "jotai";
 import { loadable } from "jotai/utils";
 import {
   basemapAtom,
-  showLabelsAtom,
+  useBasemapControls,
   useBasemapTransform,
 } from "~/_utils/basemap";
 import { atomWithSearchParam } from "~/_utils/url-atoms";
 import { macrostratCartoStyle } from "~/_utils/map-layers";
 import { lastMapPositionAtom } from "~/_utils/last-map-position";
-import { Link, BaseLayerForm, basemapStyle } from "~/components";
+import { Link, basemapStyle } from "~/components";
 import {
   CompilationPath,
   CompilationSelector,
@@ -63,6 +63,7 @@ import {
   type GraphNode,
 } from "~/components/compilation-tree";
 import { MapPageNavbar } from "~/components/map-navbar/map-page-navbar";
+import { MapSettingsButton } from "~/components/map-settings";
 import styles from "./main.module.scss";
 
 const h = hyper.styled(styles);
@@ -214,6 +215,7 @@ export function Page() {
 
   const basemap = useAtomValue(basemapAtom);
   const baseStyle = basemapStyle(basemap, isEnabled);
+  const controls = useBasemapControls();
 
   // Restore the last-viewed camera from localStorage, and persist it on move.
   const [mapPosition, setMapPosition] = useAtom(mapPositionAtom);
@@ -297,11 +299,15 @@ export function Page() {
   return h(
     MapAreaContainer,
     {
-      navbar: h(MapPageNavbar, {
-        isOpen,
-        onToggle: () => setOpen(!isOpen),
-        width: PANEL_WIDTH,
-      }),
+      navbar: h(
+        MapPageNavbar,
+        {
+          isOpen,
+          onToggle: () => setOpen(!isOpen),
+          width: PANEL_WIDTH,
+        },
+        h(MapSettingsButton, { controls, iconOnly: true, darkMode: true })
+      ),
       contextPanel,
       detailPanel: detailElement,
       contextPanelOpen: isOpen,
@@ -341,10 +347,8 @@ export function Page() {
  */
 function CompilationSelectorPanel() {
   const [mode, setMode] = useAtom(displayModeAtom);
-  const [basemap, setBasemap] = useAtom(basemapAtom);
   const [showCarto, setShowCarto] = useAtom(showCartoAtom);
   const [showErrors, setShowErrors] = useAtom(showErrorsAtom);
-  const [showLabels, setShowLabels] = useAtom(showLabelsAtom);
 
   // Only the active mode's description is shown, beneath the segmented control.
   const activeMode = DISPLAY_MODES.find((m) => m.value === mode);
@@ -374,7 +378,6 @@ function CompilationSelectorPanel() {
       checked: showErrors,
       onChange: (evt) => setShowErrors(evt.currentTarget.checked),
     }),
-    h(BaseLayerForm, { basemap, setBasemap, showLabels, setShowLabels }),
   ]);
 }
 

@@ -18,23 +18,55 @@
 /* ---------------------------------------------------------------- toolbar */
 
 .compilation-toolbar
+  flex: 1 1 100%
+  min-width: 0
   display: flex
-  flex-wrap: wrap
-  align-items: center
-  gap: 0.5em
-  width: 100%
-  padding: 0.4em 0
+  flex-direction: column
 
-.toolbar-search
-  width: 16em
-  max-width: 100%
+// The sticky sidebar parks beneath the filter bar, which the tag row makes two
+// rows tall. The frame's class is scoped inside the layout, hence the match.
+:global([class*="hybrid-frame"]):has(.tag-row)
+  --hybrid-page-filter-bar-height: 4.75rem
 
-.served-switch
-  margin: 0
-  font-size: 0.85em
+// The data panel's toolbar metrics (see data-sheet's `actions-toolbar`)
+.toolbar-row
+  min-width: 0
 
-.toolbar-spacer
-  flex: 1
+  > [role="toolbar"]
+    --toolbar-height: 2rem
+    --toolbar-gap: 8px
+    --toolbar-padding-x: 0
+    --toolbar-padding-y: 0.2em
+    --toolbar-grow-ideal-width: 16em
+
+  // Toolbar items never shrink; a long map name has to, or it overruns the bar.
+  // The item's class is scoped inside ui-components, hence the attribute match.
+  [class*="toolbar-item"]:has(> .state-tag)
+    flex-shrink: 1
+
+.state-tag
+  min-width: 0
+  max-width: 16em
+
+.display-panel
+  display: flex
+  flex-direction: column
+  max-width: 20em
+  padding: 0.8em 0.8em 0.2em
+
+  h4
+    margin: 0 0 0.4em
+    font-size: 0.75em
+    text-transform: uppercase
+    letter-spacing: 0.05em
+    color: var(--secondary-color)
+
+    &:not(:first-child)
+      margin-top: 0.6em
+
+// Indented under "Member footprints", which they narrow
+.member-kinds
+  padding-left: 1.2em
 
 /* ---------------------------------------------------------------- editing */
 

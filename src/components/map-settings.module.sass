@@ -53,9 +53,9 @@
 // the top edge beside it.
 .map-settings-overlay
   position: absolute
-  top: 0.4em
-  left: 0.4em
-  right: 2.8em
+  top: 0.75em
+  left: 0.75em
+  right: 3.2em
   z-index: 2
   display: flex
   flex-direction: row
@@ -63,6 +63,11 @@
   gap: 0.35em
   pointer-events: none
   font-size: 0.85em
+
+  &.align-end
+    left: 3.2em
+    right: 0.75em
+    justify-content: flex-end
 
   .map-settings-button
     pointer-events: auto

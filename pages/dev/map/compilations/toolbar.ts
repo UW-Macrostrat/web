@@ -1,8 +1,15 @@
-/** The page's toolbar: search and filters, the focus and location as clearable
- * tags, and — for an admin — the edit controls. */
+/** The page's toolbar, in two rows as the data panel's is: the controls
+ * (search, scale filter, display settings, an admin's edit controls), then,
+ * when set, the focus and the location as clearable tags. */
 
 import { Spinner, Switch, Tag } from "@blueprintjs/core";
 import hyper from "@macrostrat/hyper";
+import {
+  Toolbar,
+  ToolbarButton,
+  ToolbarDropdown,
+  type ToolbarItem,
+} from "@macrostrat/ui-components";
 import { useAtom, useAtomValue } from "jotai";
 import type { ReactNode } from "react";
 import { useIsAdmin } from "~/_utils/is-admin";
@@ -17,10 +24,15 @@ import {
 
 import { EditControls } from "./editor";
 import {
+  expandMembersAtom,
   focusNodeAtom,
   focusSlugAtom,
   pointAtom,
   pointGraphAtom,
+  showFacesAtom,
+  showFootprintsAtom,
+  showMaterializedMembersAtom,
+  showMosaicMembersAtom,
   treeAtoms,
   type Point,
 } from "./state";
@@ -30,24 +42,106 @@ const h = hyper.styled(styles);
 
 export function CompilationToolbar() {
   const isAdmin = useIsAdmin();
-  const [servedAtTop, setServedAtTop] = useAtom(treeAtoms.servedAtTop);
+  const focusSlug = useAtomValue(focusSlugAtom);
+  const point = useAtomValue(pointAtom);
 
-  let editControls = null;
-  if (isAdmin) editControls = h(EditControls);
+  const controls: ToolbarItem[] = [
+    {
+      id: "search",
+      grow: true,
+      pinned: true,
+      content: h(TreeSearch, { atoms: treeAtoms }),
+    },
+    { id: "scale", priority: 1, content: h(ScaleFilter, { atoms: treeAtoms }) },
+    { id: "display", pinned: true, content: h(DisplayButton) },
+  ];
+  const end: ToolbarItem[] = [];
+  if (isAdmin) {
+    end.push({ id: "edit", pinned: true, content: h(EditControls) });
+  }
+
+  // State rather than controls, so pinned: never folded out of sight
+  const tags: ToolbarItem[] = [];
+  if (focusSlug != null) {
+    tags.push({ id: "focus", pinned: true, content: h(FocusTag) });
+  }
+  if (point != null) {
+    tags.push({ id: "point", pinned: true, content: h(PointTag) });
+  }
+
+  let tagRow = null;
+  if (tags.length > 0) {
+    tagRow = h(Toolbar, {
+      className: "toolbar-row tag-row",
+      start: tags,
+      collapse: "never",
+    });
+  }
 
   return h("div.compilation-toolbar", [
-    h("div.toolbar-search", h(TreeSearch, { atoms: treeAtoms })),
-    h(ScaleFilter, { atoms: treeAtoms }),
+    h(Toolbar, { className: "toolbar-row", start: controls, end }),
+    tagRow,
+  ]);
+}
+
+/** How the list is arranged and what the map draws of it: settings about the
+ * list's contents, so they sit with its filters rather than over the map. */
+function DisplayButton() {
+  return h(
+    ToolbarDropdown,
+    { content: h(DisplayPanel) },
+    h(ToolbarButton, { icon: "eye-open", minimal: true, text: "Display" })
+  );
+}
+
+function DisplayPanel() {
+  const [servedAtTop, setServedAtTop] = useAtom(treeAtoms.servedAtTop);
+  const [footprints, setFootprints] = useAtom(showFootprintsAtom);
+  const [materialized, setMaterialized] = useAtom(showMaterializedMembersAtom);
+  const [mosaic, setMosaic] = useAtom(showMosaicMembersAtom);
+  const [faces, setFaces] = useAtom(showFacesAtom);
+  const [expand, setExpand] = useAtom(expandMembersAtom);
+
+  return h("div.display-panel", [
+    h("h4", "List"),
     h(Switch, {
-      className: "served-switch",
       label: "Served at top level",
       checked: servedAtTop,
-      onChange: () => setServedAtTop(!servedAtTop),
+      onChange: (evt) => setServedAtTop(evt.currentTarget.checked),
     }),
-    h(FocusTag),
-    h(PointTag),
-    h("div.toolbar-spacer"),
-    editControls,
+    h("h4", "Map"),
+    h(Switch, {
+      label: "Member footprints",
+      checked: footprints,
+      onChange: (evt) => setFootprints(evt.currentTarget.checked),
+    }),
+    h("div.member-kinds", [
+      h(Switch, {
+        label: "Materialized members",
+        checked: materialized,
+        disabled: !footprints,
+        onChange: (evt) => setMaterialized(evt.currentTarget.checked),
+      }),
+      h(Switch, {
+        label: "Mosaic members",
+        checked: mosaic,
+        disabled: !footprints,
+        onChange: (evt) => setMosaic(evt.currentTarget.checked),
+      }),
+    ]),
+    h(Switch, {
+      label: "Solved faces",
+      checked: faces,
+      onChange: (evt) => setFaces(evt.currentTarget.checked),
+    }),
+    h(Switch, {
+      label: "Expand to constituent maps",
+      checked: expand,
+      onChange: (evt) => setExpand(evt.currentTarget.checked),
+    }),
+    h("p.option-note", [
+      "Off, a compilation is drawn as the units it presents — British Columbia once, not its two constituent maps. On, as the maps it resolves to.",
+    ]),
   ]);
 }
 
@@ -62,12 +156,14 @@ function FocusTag() {
   let title: string | undefined = undefined;
   if (node != null) {
     label = nodeName(node);
-    title = focusStats(node);
+    // The full name too, since a long one is cut short in the tag
+    title = `${label}\n${focusStats(node)}`;
   }
 
   return h(
     Tag,
     {
+      className: "state-tag",
       icon: "layers",
       intent: "primary",
       minimal: true,
@@ -114,6 +210,7 @@ function PointTag() {
   return h(
     Tag,
     {
+      className: "state-tag",
       icon,
       minimal: true,
       size: "large",

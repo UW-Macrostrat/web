@@ -187,16 +187,15 @@ function TreeBody({ atoms, showStandalone, onSelect }) {
   }
 
   return h("ul.tree", [
-    visible.map((node) =>
+    visible.map((node, i) =>
       h(TreeNode, {
         key: node.source_id,
         atoms,
         node,
         onSelect,
         path: `${node.source_id}`,
-        // Served layers are structural containers: their contents are the point,
-        // so they open.
-        defaultOpen: node.has_faces,
+        // Only the largest root opens: `carto`, or the focused compilation
+        defaultOpen: i === 0,
         depth: 0,
       })
     ),

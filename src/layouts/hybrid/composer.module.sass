@@ -300,8 +300,9 @@
   // The page header's bar height (`ui-components`' default), which the sticky
   // sidebar parks beneath
   --hybrid-bar-height: 3rem
-  // The active-filter row, which sticks beneath the bar
-  --hybrid-filter-bar-height: 2.5rem
+  // The active-filter row, which sticks beneath the bar. A page whose filter
+  // bar runs to more lines sets `--hybrid-page-filter-bar-height` above it.
+  --hybrid-filter-bar-height: var(--hybrid-page-filter-bar-height, 2.5rem)
 
   // Stretched, so the header's bar spans the window; the rest centre by margin
   .content-scroll
@@ -422,6 +423,7 @@
   flex: 0 0 auto
   display: flex
   flex-direction: row
+  flex-wrap: wrap
   align-items: center
   gap: var(--pz-inline-gap, 0.5rem)
   padding: var(--pz-space-2, 0.5rem) var(--pz-space-3, 0.75rem)
@@ -442,6 +444,11 @@
   .header-titling
     flex-wrap: nowrap
     overflow: hidden
+  // A row of its own beneath the trail; beside it, it squeezed the trail to
+  // nothing and the trail drew over it
+  .header-filters
+    flex: 1 0 100%
+    min-width: 0
 
 .split-list
   flex: 1 1 auto
@@ -462,6 +469,11 @@
   overflow: hidden
   display: flex
   flex-direction: column
+
+  // A data panel scrolls itself; page content (a tree, a column) has no
+  // scroller of its own, so the list is one
+  &.scroll-page
+    overflow-y: auto
 
 .split-map
   position: relative

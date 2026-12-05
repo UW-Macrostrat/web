@@ -378,6 +378,7 @@ function SplitShell({
   assistant,
   showAssistant,
 }: ShellProps & { showAssistant: boolean }) {
+  const contentScroll = useAtomValue(contentScrollAtom);
   let assistantPanel = null;
   if (showAssistant) {
     assistantPanel = h("div.split-assistant", assistant);
@@ -389,7 +390,7 @@ function SplitShell({
         h(HeaderRow, { header, breadcrumbs, titleAdornment, controls }),
         h.if(filterBar != null)("div.header-filters", filterBar),
       ]),
-      h("div.split-list", content),
+      h("div.split-list", { className: `scroll-${contentScroll}` }, content),
     ]),
     h(ResizeHandle, { edge: "split" }),
     h("div.split-map", [map, assistantPanel]),

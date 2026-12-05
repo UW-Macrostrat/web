@@ -56,7 +56,7 @@ import { atom, useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   basemapAtom,
-  showLabelsAtom,
+  useBasemapControls,
   useBasemapTransform,
 } from "~/_utils/basemap";
 import { atomWithSearchParam, locationAtom } from "~/_utils/url-atoms";
@@ -73,12 +73,12 @@ import { lastMapPositionAtom } from "~/_utils/last-map-position";
 import { diffPath, parseDiffPath, type DiffSides } from "~/_utils/map-diff";
 import { hashWithMapPosition, initialMapPosition } from "~/_utils/map-position";
 import {
-  BaseLayerForm,
   basemapStyle,
   CompilationZoomWarning,
   MapReferenceList,
   PageBreadcrumbs,
 } from "~/components";
+import { MapSettingsButton } from "~/components/map-settings";
 import { NavigationLinkProvider } from "~/_providers/navigation";
 import styles from "./main.module.sass";
 
@@ -938,8 +938,7 @@ function DiffPanel({ position, context, left, right, onClear }) {
 
 /** Everything above the content, when nothing is pinned. */
 function PageHeader() {
-  const [basemap, setBasemap] = useAtom(basemapAtom);
-  const [showLabels, setShowLabels] = useAtom(showLabelsAtom);
+  const controls = useBasemapControls();
 
   return h("header.page-header", [
     h(PageBreadcrumbs, { separateTitle: false }),
@@ -949,7 +948,7 @@ function PageHeader() {
       "what each side has there, and whether it carries what the main map needs.",
     ]),
     h(SourcePicker),
-    h(BaseLayerForm, { basemap, setBasemap, showLabels, setShowLabels }),
+    h(MapSettingsButton, { controls, darkMode: true }),
   ]);
 }
 

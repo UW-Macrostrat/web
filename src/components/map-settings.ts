@@ -16,7 +16,7 @@
  */
 import hyper from "@macrostrat/hyper";
 import { Button, PopoverNext, Switch } from "@blueprintjs/core";
-import { useInDarkMode } from "@macrostrat/ui-components";
+import { DarkModeButton, useInDarkMode } from "@macrostrat/ui-components";
 import { createStore, useAtom, useAtomValue } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { ReactNode, useMemo } from "react";
@@ -69,23 +69,50 @@ export function useInsetMapStyleProps() {
   }, [basemap, showLabels, inDarkMode]);
 }
 
+/** Basemap state a page owns (e.g. the URL-synced `~/_utils/basemap` atoms),
+ * in place of the inset maps' shared settings. */
+export interface BaseMapControls {
+  basemap: Basemap;
+  setBasemap: (value: Basemap) => void;
+  showLabels: boolean;
+  setShowLabels: (value: boolean) => void;
+}
+
+/** The inset maps' remembered settings, in `BaseMapControls` form. */
+function useInsetMapControls(): BaseMapControls {
+  const [settings, setSettings] = useInsetMapSettings();
+  const { basemap, showLabels } = settings ?? defaultInsetMapSettings;
+  const update = (patch: Partial<InsetMapSettings>) =>
+    setSettings({ ...defaultInsetMapSettings, ...settings, ...patch });
+  return {
+    basemap,
+    setBasemap: (value) => update({ basemap: value as InsetMapSettings["basemap"] }),
+    showLabels,
+    setShowLabels: (value) => update({ showLabels: value }),
+  };
+}
+
 /** The basemap and labels controls, plus any map-specific layer toggles passed
  * as children and any further `sections`, behind a small settings button.
- * `iconOnly` drops the label, for a button floating over the map. */
+ * `iconOnly` drops the label, for a button floating over the map. Without
+ * `controls`, it edits the inset maps' shared settings. `darkMode` adds the
+ * theme toggle, for full-screen map pages that have no site header. */
 export function MapSettingsButton({
   children,
   sections,
   iconOnly = false,
+  controls,
+  darkMode = false,
 }: {
   children?: ReactNode;
   sections?: ReactNode;
   iconOnly?: boolean;
+  controls?: BaseMapControls;
+  darkMode?: boolean;
 }) {
-  const [settings, setSettings] = useInsetMapSettings();
-  const { basemap, showLabels } = settings ?? defaultInsetMapSettings;
-
-  const update = (patch: Partial<InsetMapSettings>) =>
-    setSettings({ ...defaultInsetMapSettings, ...settings, ...patch });
+  const insetControls = useInsetMapControls();
+  const { basemap, setBasemap, showLabels, setShowLabels } =
+    controls ?? insetControls;
 
   let layerSection = null;
   if (children != null) {
@@ -97,14 +124,19 @@ export function MapSettingsButton({
       h("h4", "Base layer"),
       h(BaseLayerSelector, {
         layer: basemap,
-        setLayer: (value) => update({ basemap: value }),
+        setLayer: setBasemap,
         showTitle: false,
         options: [Basemap.Basic, Basemap.Satellite],
       }),
       h(Switch, {
         label: "Map labels",
         checked: showLabels,
-        onChange: (e) => update({ showLabels: e.currentTarget.checked }),
+        onChange: (e) => setShowLabels(e.currentTarget.checked),
+      }),
+      h.if(darkMode)(DarkModeButton, {
+        showText: true,
+        minimal: true,
+        small: true,
       }),
     ]),
     layerSection,
@@ -162,20 +194,25 @@ export function MapSettingsSection({
   return h("div.settings-section", [h("h4", title), children]);
 }
 
-/** The settings button, floating over an inset map's top edge rather than
- * taking a strip beneath it. Children (active filters on what the map shows)
- * follow it along that edge. */
+/** The settings button, floating over a map's top edge rather than taking a
+ * strip beneath it. Children (active filters on what the map shows) follow it
+ * along that edge. `align: "end"` puts it in the top-right corner, clear of
+ * panels floating on the left. */
 export function MapSettingsOverlay({
   settings,
   sections,
   children,
+  controls,
+  align = "start",
 }: {
   settings?: ReactNode;
   sections?: ReactNode;
   children?: ReactNode;
+  controls?: BaseMapControls;
+  align?: "start" | "end";
 }) {
-  return h("div.map-settings-overlay", [
-    h(MapSettingsButton, { sections, iconOnly: true }, settings),
+  return h("div.map-settings-overlay", { className: `align-${align}` }, [
+    h(MapSettingsButton, { sections, iconOnly: true, controls }, settings),
     children,
   ]);
 }

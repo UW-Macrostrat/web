@@ -38,7 +38,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   basemapAtom,
-  showLabelsAtom,
+  useBasemapControls,
   useBasemapTransform,
 } from "~/_utils/basemap";
 import { atomWithSearchParam, locationAtom } from "~/_utils/url-atoms";
@@ -53,12 +53,8 @@ import {
   tileRequestTransform,
 } from "~/_utils/compilations";
 import { LineSymbolManager } from "~/_utils/map-layers.client";
-import {
-  BaseLayerForm,
-  Basemap,
-  basemapStyle,
-  PageBreadcrumbs,
-} from "~/components";
+import { Basemap, basemapStyle, PageBreadcrumbs } from "~/components";
+import { MapSettingsButton } from "~/components/map-settings";
 import { mainMapHref } from "~/_utils/tile-inspector";
 import styles from "./main.module.sass";
 
@@ -286,8 +282,7 @@ function InspectorLayers({ features }) {
 
 function InspectorControls() {
   const [options, setOptions] = useAtom(displayOptionsAtom);
-  const [basemap, setBasemap] = useAtom(basemapAtom);
-  const [showLabels, setShowLabels] = useAtom(showLabelsAtom);
+  const controls = useBasemapControls();
   const update = (patch) => setOptions({ ...options, ...patch });
 
   return h(PanelCard, { className: "inspector-controls" }, [
@@ -311,7 +306,7 @@ function InspectorControls() {
         onChange: () => update({ showLineSymbols: !options.showLineSymbols }),
       }),
     ]),
-    h(BaseLayerForm, { basemap, setBasemap, showLabels, setShowLabels }),
+    h(MapSettingsButton, { controls, darkMode: true }),
     h(MainMapLink),
   ]);
 }

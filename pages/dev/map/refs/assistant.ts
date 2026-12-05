@@ -2,10 +2,10 @@
 import { Callout } from "@blueprintjs/core";
 import { ExpansionPanel } from "@macrostrat/data-components";
 import hyper from "@macrostrat/hyper";
-import { useAtom, useAtomValue } from "jotai";
+import { useAtomValue } from "jotai";
 
-import { BaseLayerForm } from "~/components";
-import { basemapAtom, showLabelsAtom } from "~/_utils/basemap";
+import { MapSettingsButton } from "~/components/map-settings";
+import { useBasemapControls } from "~/_utils/basemap";
 
 import { problemsOf, type Reference } from "./api";
 import { selectedRefAtom } from "./state";
@@ -75,11 +75,6 @@ function GeometryFacts({ ref_ }) {
 }
 
 function MapOptions() {
-  const [basemap, setBasemap] = useAtom(basemapAtom);
-  const [showLabels, setShowLabels] = useAtom(showLabelsAtom);
-  return h(
-    ExpansionPanel,
-    { title: "Map layers", className: "map-options" },
-    h(BaseLayerForm, { basemap, setBasemap, showLabels, setShowLabels })
-  );
+  const controls = useBasemapControls();
+  return h(MapSettingsButton, { controls });
 }
