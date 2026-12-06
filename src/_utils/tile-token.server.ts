@@ -3,17 +3,14 @@
  * Compilations other than `carto` are guarded on the tileserver (`tiles:map`).
  * Rather than ship one long-lived delegated token in the bundle -- which anyone
  * can lift, and which has to be set in CI -- the server signs a JWT per page
- * that the tileserver verifies without a database lookup: HS256 over
- * `TILESERVER_SECRET_KEY`, audience `tileserver`, expiring in an hour. The
- * client keeps it fresh (`./tile-token.ts`).
+ * that API v3 verifies without a database lookup: HS256, audience `tileserver`,
+ * expiring in an hour. The client keeps it fresh (`./tile-token.ts`).
  *
- * `TILESERVER_SECRET_KEY` is the tileserver's own key, never `SECRET_KEY`, which
- * signs login sessions. Where it is unset (local development) it is derived from
- * `SECRET_KEY` exactly as `macrostrat up` derives the tileserver's copy
- * (`compose_env.py`), so a local stack needs no second secret.
+ * The key is `SECRET_KEY`, shared by every part of the API; the audience keeps
+ * tile tokens apart from sessions. `TILESERVER_SECRET_KEY` takes precedence
+ * while it is set, for deployments whose tileserver predates the shared key.
  */
 
-import { createHmac } from "node:crypto";
 import * as jose from "jose";
 
 import type { TileToken } from "./tile-token";
@@ -23,29 +20,21 @@ export const TILE_TOKEN_LIFETIME = 60 * 60;
 
 const SCOPE = "tiles:map";
 const AUDIENCE = "tileserver";
-/** Must match `TILESERVER_KEY_LABEL` in the macrostrat CLI. */
-const DERIVATION_LABEL = "macrostrat:tileserver-secret-key:v1";
 
 let warnedMissingKey = false;
 
 function signingKey(): Uint8Array | null {
-  let key = process.env.TILESERVER_SECRET_KEY;
+  const key = process.env.TILESERVER_SECRET_KEY || process.env.SECRET_KEY;
   if (!key) {
-    const secretKey = process.env.SECRET_KEY;
-    if (!secretKey) {
-      if (!warnedMissingKey) {
-        warnedMissingKey = true;
-        console.warn(
-          "[tiles] Neither TILESERVER_SECRET_KEY nor SECRET_KEY is set, so no " +
-            "tile tokens are minted; compilations access falls back to " +
-            "MACROSTRAT_MAP_TILES_TOKEN, if that is set."
-        );
-      }
-      return null;
+    if (!warnedMissingKey) {
+      warnedMissingKey = true;
+      console.warn(
+        "[tiles] Neither TILESERVER_SECRET_KEY nor SECRET_KEY is set, so no " +
+          "tile tokens are minted; compilations access falls back to " +
+          "MACROSTRAT_MAP_TILES_TOKEN, if that is set."
+      );
     }
-    key = createHmac("sha256", secretKey)
-      .update(DERIVATION_LABEL)
-      .digest("hex");
+    return null;
   }
   return new TextEncoder().encode(key);
 }
