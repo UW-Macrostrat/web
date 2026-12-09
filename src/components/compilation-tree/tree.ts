@@ -177,6 +177,17 @@ function TreeBody({ atoms, showStandalone, onSelect }) {
   const roots = useAtomValue(atoms.roots);
   const matching = useAtomValue(atoms.matchingIds);
   const standaloneNodes = useAtomValue(atoms.standaloneNodes);
+  const layout = useContext(LayoutContext);
+  const scoped = useAtomValue(atoms.scopedRoot);
+  const scopeAbsent = useAtomValue(atoms.scopeAbsent);
+
+  // Only the page knows why its graph lacks the selection, so it says so
+  if (scopeAbsent) return null;
+
+  // As cards, the page heads a scoped tree itself, so only the members follow
+  if (layout === "cards" && scoped != null) {
+    return h(ScopedMembers, { atoms, root: scoped, onSelect });
+  }
 
   const visible = roots.filter(
     (node) => matching == null || matching.has(node.source_id)
@@ -213,6 +224,32 @@ function TreeBody({ atoms, showStandalone, onSelect }) {
     ),
     standalone,
   ]);
+}
+
+/** The selection's members with no card of its own around them. */
+function ScopedMembers({ atoms, root, onSelect }) {
+  const rows = useMemberRows(atoms, root);
+  if (rows.length === 0) return null;
+  return h(MemberList, {
+    atoms,
+    compilation: root,
+    rows,
+    onSelect,
+    path: `${root.source_id}`,
+    depth: 0,
+  });
+}
+
+/** A compilation's members that survive the filter, in the tree's order. */
+function useMemberRows(atoms: CompilationTreeAtoms, node: GraphNode) {
+  const children = useAtomValue(atoms.children);
+  const byId = useAtomValue(atoms.nodesById);
+  const matching = useAtomValue(atoms.matchingIds);
+  const edges = children.get(node.source_id) ?? [];
+  return edges
+    .map((e) => ({ edge: e, node: byId.get(e.member_id)! }))
+    .filter(({ node: n }) => n != null)
+    .filter(({ node: n }) => matching == null || matching.has(n.source_id));
 }
 
 /** Ingested maps that belong to no compilation.
@@ -291,21 +328,17 @@ function TreeNode({
   depth,
   defaultOpen = false,
 }: TreeNodeProps) {
-  const children = useAtomValue(atoms.children);
-  const byId = useAtomValue(atoms.nodesById);
   const matching = useAtomValue(atoms.matchingIds);
   const focusAncestors = useAtomValue(atoms.focusAncestorIds);
   const focusDescendants = useAtomValue(atoms.focusDescendantIds);
   const focusResolved = useAtomValue(atoms.focusResolvedIds);
+  const focusAsRoot = useAtomValue(atoms.focusAsRoot);
+  const scoped = useAtomValue(atoms.scopedRoot) != null;
   const [focusSlug, setFocus] = useAtom(atoms.focusSlug);
   const editing = useEditing();
   const layout = useContext(LayoutContext);
 
-  const edges = children.get(node.source_id) ?? [];
-  const memberRows = edges
-    .map((e) => ({ edge: e, node: byId.get(e.member_id) }))
-    .filter(({ node: n }) => n != null)
-    .filter(({ node: n }) => matching == null || matching.has(n!.source_id));
+  const memberRows = useMemberRows(atoms, node);
 
   // While a filter is active every surviving branch is on the path to a match,
   // so opening them is what shows the match rather than the ancestor that
@@ -350,8 +383,15 @@ function TreeNode({
   // The rows the selection is drawn from: where its resolution stops.
   const classNames = [];
   // Scoped to the selection, the root is the selection; marking it says nothing.
-  if (isSelected && !atoms.focusAsRoot) classNames.push("selected");
-  if (focusResolved.has(node.source_id)) classNames.push("resolved");
+  if (isSelected && !focusAsRoot) classNames.push("selected");
+  if (layout === "cards") {
+    // The selection and all beneath it; narrowed, everything shown is that
+    if (!scoped && focusDescendants.has(node.source_id)) {
+      classNames.push("resolved");
+    }
+  } else if (focusResolved.has(node.source_id)) {
+    classNames.push("resolved");
+  }
   if (layout === "cards") {
     classNames.push("card");
     if (node.is_compilation) {

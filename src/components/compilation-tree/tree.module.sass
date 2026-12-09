@@ -184,10 +184,10 @@ $content-color-dark: #7bb5ff
     padding: 0
     list-style: none
 
-  // The resolved marking belongs to the card, not its header row
+  // The resolved marking belongs to the card, not its header row; a border
+  // and tint, without the rows' bar, which a whole card makes heavy
   .tree-node.resolved
     border-color: $content-color
-    box-shadow: inset 3px 0 0 $content-color
 
     > .node-row
       box-shadow: none
@@ -195,7 +195,6 @@ $content-color-dark: #7bb5ff
 
     :global(.bp6-dark) &
       border-color: $content-color-dark
-      box-shadow: inset 3px 0 0 $content-color-dark
 
   .tree-node.leaf.resolved
     background-color: rgba($content-color, 0.08)
