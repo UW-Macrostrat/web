@@ -4,6 +4,7 @@ import { BaseContentPage, ContentPageHeader, Footer } from "~/layouts";
 import { usePageContext } from "vike-react/usePageContext";
 import { Popover, Tag } from "@blueprintjs/core";
 import { findTrail, type DocsNavNode } from "./nav";
+import { SiteHeaderSearch } from "~/site-pages/site-search";
 import type { TocEntry } from "./+onBeforeRender";
 import styles from "./docs-layout.module.sass";
 import "./docs-content.sass";
@@ -45,7 +46,7 @@ export function Page() {
 
   const header = h(ContentPageHeader, {
     variant: "hybrid",
-    actions: h(BetaTagWithPopup),
+    actions: h(DocsHeaderActions),
   });
   return h(BaseContentPage, { className: "docs-page", header }, [
     h("div.docs-layout", { className: layoutClass }, [
@@ -53,6 +54,13 @@ export function Page() {
       sidebar,
     ]),
     h(Footer),
+  ]);
+}
+
+function DocsHeaderActions() {
+  return h("div.docs-header-actions", [
+    h(SiteHeaderSearch),
+    h(BetaTagWithPopup),
   ]);
 }
 

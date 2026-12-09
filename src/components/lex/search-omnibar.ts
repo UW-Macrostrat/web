@@ -1,9 +1,9 @@
 /**
- * The site's single search surface: a Blueprint `Omnibar` over the API v2
- * `defs/autocomplete` source (`./search`). Mounted once by the `/lex` layout and
- * once by the homepage, and opened from the header control on either, from the
- * lexicon's own prompt, or with ⌘K / ctrl-K. What it indexes is still the
- * lexicon; what it is presented as, off `/lex`, is the site's search.
+ * The site's single search surface: a Blueprint `Omnibar` over two sources,
+ * the API v2 `defs/autocomplete` route for the lexicon (`./search`) and an
+ * in-browser index of the documentation (`./docs-search`). Mounted once by the
+ * `/lex` layout, the homepage, the site pages and the documentation, and opened
+ * from the header control, the lexicon's own prompt, or ⌘K / ctrl-K.
  *
  * Rows are categorized into sections (see `categorizeLexResults`) instead of
  * carrying a per-row type tag, and lithologies / environments / intervals render
@@ -18,6 +18,7 @@ import { Button, Menu, MenuDivider, MenuItem } from "@blueprintjs/core";
 import { Omnibar } from "@blueprintjs/select";
 import { navigate } from "vike/client/router";
 import { atom, useAtom, useSetAtom } from "jotai";
+import { usePageContext } from "vike-react/usePageContext";
 import { apiV2Prefix } from "@macrostrat-web/settings";
 import {
   MacrostratDataProvider,
@@ -30,6 +31,18 @@ import {
   MIN_QUERY_LENGTH,
   type LexSearchItem,
 } from "./search";
+import {
+  DOCS_SEARCH_TYPE,
+  loadDocsIndex,
+  searchDocs,
+  type DocsSearchItem,
+} from "./docs-search";
+
+type SearchItem = LexSearchItem | DocsSearchItem;
+
+function isDocsItem(item: SearchItem): item is DocsSearchItem {
+  return item.type === DOCS_SEARCH_TYPE;
+}
 
 const h = hyper.styled(styles);
 
@@ -82,6 +95,47 @@ function useLexSearch(query: string, active: boolean) {
   return { results, loading };
 }
 
+/** Documentation matches for a live query. The index is local, so no debounce. */
+function useDocsSearch(query: string, active: boolean) {
+  const [results, setResults] = useState<DocsSearchItem[]>([]);
+
+  // Fetch the index when the omnibar opens, ahead of the first keystroke.
+  useEffect(() => {
+    if (active) loadDocsIndex().catch(() => {});
+  }, [active]);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (!active || q.length < MIN_QUERY_LENGTH) {
+      setResults([]);
+      return;
+    }
+    let cancelled = false;
+    searchDocs(q)
+      .then((items) => {
+        if (!cancelled) setResults(items);
+      })
+      .catch(() => {
+        if (!cancelled) setResults([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [query, active]);
+
+  return results;
+}
+
+/** Documentation leads on its own pages; elsewhere the lexicon does. */
+function useMergedResults(lexItems: LexSearchItem[], docsItems: DocsSearchItem[]) {
+  const { urlPathname } = usePageContext();
+  const docsFirst = urlPathname?.startsWith("/docs") ?? false;
+  return useMemo(() => {
+    if (docsFirst) return [...docsItems, ...lexItems];
+    return [...lexItems, ...docsItems];
+  }, [lexItems, docsItems, docsFirst]);
+}
+
 /**
  * Join matches against the lexicon definition tables and order them into
  * sections. The definition maps are small and cached by
@@ -98,6 +152,15 @@ function useCategorizedResults(results: LexSearchItem[]) {
       categorizeLexResults(results, { lithologies, environments, intervals }),
     [results, lithologies, environments, intervals]
   );
+}
+
+function DocsSearchRow({ item }: { item: DocsSearchItem }) {
+  return h("div.lex-search-row", [
+    h("span.result-name", [
+      item.name,
+      h.if(item.details != null)("span.result-details", item.details),
+    ]),
+  ]);
 }
 
 function LexSearchRow({ item }: { item: LexSearchItem }) {
@@ -125,13 +188,19 @@ function LexSearchRow({ item }: { item: LexSearchItem }) {
   ]);
 }
 
-function renderResult(item: LexSearchItem, { handleClick, modifiers }) {
+function renderResult(item: SearchItem, { handleClick, modifiers }) {
+  let text;
+  if (isDocsItem(item)) {
+    text = h(DocsSearchRow, { item });
+  } else {
+    text = h(LexSearchRow, { item });
+  }
   return h(MenuItem, {
     key: item.key,
     active: modifiers.active,
     disabled: modifiers.disabled,
     onClick: handleClick,
-    text: h(LexSearchRow, { item }),
+    text,
     roleStructure: "listoption",
   });
 }
@@ -148,7 +217,7 @@ function renderResultList(
 ) {
   const children = [];
   let lastSection: string | null = null;
-  filteredItems.forEach((item: LexSearchItem, index: number) => {
+  filteredItems.forEach((item: SearchItem, index: number) => {
     if (item.section !== lastSection) {
       lastSection = item.section;
       children.push(
@@ -183,10 +252,12 @@ function LexSearchOmnibar({
   useEffect(() => {
     if (!isOpen) setQuery("");
   }, [isOpen]);
-  const items = useCategorizedResults(results);
+  const lexItems = useCategorizedResults(results);
+  const docsItems = useDocsSearch(query, isOpen);
+  const items = useMergedResults(lexItems, docsItems);
 
   const onItemSelect = useCallback(
-    (item: LexSearchItem) => {
+    (item: SearchItem) => {
       onClose();
       navigate(item.href);
     },
@@ -208,13 +279,13 @@ function LexSearchOmnibar({
     });
   }
 
-  return h(Omnibar<LexSearchItem>, {
+  return h(Omnibar<SearchItem>, {
     isOpen,
     onClose,
     query,
     onQueryChange: setQuery,
     items,
-    // Matching is done by the API; don't re-filter in the browser.
+    // Each source does its own matching; don't re-filter in the browser.
     itemListPredicate: (_query, _items) => _items,
     itemRenderer: renderResult,
     itemListRenderer: (props) => renderResultList(props, emptyState),
@@ -223,7 +294,7 @@ function LexSearchOmnibar({
     overlayProps: { portalClassName: styles["lex-search-portal"] },
     inputProps: {
       placeholder:
-        "Search Macrostrat: names, lithologies, intervals, minerals…",
+        "Search Macrostrat: names, lithologies, intervals, documentation…",
     },
   });
 }
@@ -322,9 +393,9 @@ export function LexSearchPrompt() {
  * for the whole site rather than for the lexicon. A field-shaped control would
  * promise typing in place; the typing happens in the omnibar.
  *
- * What it searches is still the lexicon's autocomplete (`./search`); widening
- * the index to columns, map sources and projects is the other half of this and
- * happens behind the same control.
+ * It searches the lexicon's autocomplete (`./search`) and the documentation
+ * (`./docs-search`); columns, map sources and projects are further sources to
+ * add behind the same control.
  */
 export function SiteSearchPrompt({
   text = "Search Macrostrat",

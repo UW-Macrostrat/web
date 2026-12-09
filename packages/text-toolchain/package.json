@@ -11,6 +11,7 @@
     "@vitejs/plugin-react": "^6.1.2",
     "glob": "^10.2.2",
     "gray-matter": "^4.0.3",
+    "minisearch": "^7.2.0",
     "rehype-raw": "^6.1.1",
     "rehype-slug": "^5.1.0",
     "remark-frontmatter": "^4.0.1",

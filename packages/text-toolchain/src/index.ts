@@ -13,6 +13,7 @@ import slugify from "@sindresorhus/slugify";
 import { join } from "path";
 
 import { buildPageIndex } from "./utils.ts";
+import { searchIndexPlugin } from "./search-index.ts";
 
 export { buildPageIndex, WEB_ASSETS_STORE };
 
@@ -40,7 +41,7 @@ export default function viteTextToolchain({
 
   const include = [join(contentDir, "**/*.md"), "**/*.mdx"];
 
-  return mdx({
+  const markdown = mdx({
     remarkPlugins: [
       [
         wikiLinks,
@@ -85,4 +86,6 @@ export default function viteTextToolchain({
     mdExtensions: [".md"],
     mdxExtensions: [".mdx"],
   });
+
+  return [markdown, searchIndexPlugin(contentDir, permalinkIndex, wikiPrefix)];
 }
