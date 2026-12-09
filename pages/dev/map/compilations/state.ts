@@ -1,9 +1,9 @@
 /** Page state for the compilation browser.
  *
  * The graph itself is seeded from `+data.ts` and never refetched; everything
- * here is derived from it or is view state. What's worth sharing goes in the
- * query string — the focused compilation, the inspected point, the map settings
- * — while transient UI state stays in memory.
+ * here is derived from it or is view state. The selected compilation is the
+ * route (`/dev/map/compilations/<slug>`); the inspected point and the map
+ * settings go in the query string; transient UI state stays in memory.
  *
  * The tree's own derived state (children, roots, filtering, the route to the
  * selection) lives in `~/components/compilation-tree`, shared with the topology
@@ -11,6 +11,7 @@
  */
 
 import { atom } from "jotai";
+import { navigate } from "vike/client/router";
 import {
   applyDraft,
   compilationEditAtoms,
@@ -38,7 +39,8 @@ function searchParamAtom(key: string) {
       } else {
         searchParams.set(key, value);
       }
-      set(locationAtom, { ...loc, searchParams });
+      // Search only: Vike's navigation leaves this atom's pathname stale
+      set(locationAtom, { searchParams });
     }
   );
 }
@@ -82,9 +84,26 @@ export const activeGraphAtom = atom<CompilationGraph>((get) => {
   return applyDraft(graph, get(editAtoms.draft));
 });
 
-/** The selected node: what the map draws and the assistant describes. A slug, so
- * the URL stays readable and the tile routes take it directly. */
-export const focusSlugAtom = searchParamAtom("focus");
+/** The route's slug: seeded by the page, then kept in step with navigation. */
+export const routeSlugAtom = atom<string | null>(null);
+
+/** The selected node: what the list and map narrow to. Selecting navigates to
+ * its page, carrying the query string along. */
+export const focusSlugAtom = atom(
+  (get) => get(routeSlugAtom),
+  (get, set, slug: string | null) => {
+    // Set ahead of the navigation, so the list responds before data loads
+    set(routeSlugAtom, slug);
+    navigate(compilationHref(slug) + window.location.search);
+  }
+);
+
+export function compilationHref(slug: string | null) {
+  if (slug == null) return COMPILATIONS_PATH;
+  return `${COMPILATIONS_PATH}/${encodeURIComponent(slug)}`;
+}
+
+const COMPILATIONS_PATH = "/dev/map/compilations";
 
 export const treeAtoms = compilationTreeAtoms({
   graph: activeGraphAtom,
@@ -93,18 +112,6 @@ export const treeAtoms = compilationTreeAtoms({
 });
 
 export const focusNodeAtom = treeAtoms.focusNode;
-
-/** The rows the tree marks blue — what the selection is drawn from — as the
- * slugs the tiles carry, so the map marks the same ones. */
-export const resolvedSlugsAtom = atom<string[]>((get) => {
-  const byId = get(treeAtoms.nodesById);
-  const slugs: string[] = [];
-  for (const id of get(treeAtoms.focusResolvedIds)) {
-    const slug = byId.get(id)?.slug;
-    if (slug != null) slugs.push(slug);
-  }
-  return slugs;
-});
 
 /** The assistant holds only the focused node's properties while editing, and
  * a failed point lookup; otherwise the map shells drop its floating panel. */
@@ -145,7 +152,7 @@ export const pointAtom = atom(
       searchParams.set("lng", value.lng.toFixed(5));
       searchParams.set("lat", value.lat.toFixed(5));
     }
-    set(locationAtom, { ...loc, searchParams });
+    set(locationAtom, { searchParams });
   }
 );
 

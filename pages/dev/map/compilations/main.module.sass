@@ -37,12 +37,19 @@
     --toolbar-gap: 8px
     --toolbar-padding-x: 0
     --toolbar-padding-y: 0.2em
-    --toolbar-grow-ideal-width: 16em
 
   // Toolbar items never shrink; a long map name has to, or it overruns the bar.
   // The item's class is scoped inside ui-components, hence the attribute match.
   [class*="toolbar-item"]:has(> .state-tag)
     flex-shrink: 1
+
+// A fixed width, as in the data panel's toolbar, rather than filling the row
+.toolbar-search
+  width: 16em
+  max-width: 100%
+
+.scale-popover
+  padding: 0.5em
 
 .state-tag
   min-width: 0
@@ -67,6 +74,58 @@
 // Indented under "Member footprints", which they narrow
 .member-kinds
   padding-left: 1.2em
+
+/* ------------------------------------------------------------- selection */
+
+// Stands in for the compilation's own card on its page
+.selection-header
+  display: flex
+  flex-direction: column
+  gap: 0.35em
+  padding: 0.2em 0.5em 0.6em
+  margin-bottom: 0.4em
+  border-bottom: 1px solid var(--pz-border-color, var(--panel-rule-color, rgba(128, 128, 128, 0.3)))
+
+.header-tags
+  display: flex
+  flex-wrap: wrap
+  align-items: center
+  gap: 0.4em
+
+.header-stats
+  font-size: 0.85em
+  color: var(--secondary-color)
+
+.member-of
+  display: flex
+  align-items: baseline
+  gap: 0.5em
+  font-size: 0.85em
+
+.member-of-label
+  flex-shrink: 0
+  color: var(--secondary-color)
+
+.member-chains
+  list-style: none
+  margin: 0
+  padding: 0
+  min-width: 0
+
+.chain-steps
+  display: inline-flex
+  flex-wrap: wrap
+  align-items: baseline
+  gap: 0.1em 0.3em
+
+.chain-separator
+  opacity: 0.5
+
+.more-chains
+  color: var(--secondary-color)
+
+.point-notice
+  padding: 2em 0
 
 /* ---------------------------------------------------------------- editing */
 

@@ -139,6 +139,75 @@ $content-color-dark: #7bb5ff
 .tags :global(.bp6-tag).kind-tag.kind-materialized
   font-weight: 600
 
+/* ------------------------------------------------------------------ cards */
+
+// Containment shows the nesting, as in the strat-name hierarchy
+// (`~/components/lex/strat-hierarchy`), so the indent rule goes; a run of maps
+// flows as a grid inside its compilation rather than one per line.
+.layout-cards
+  .tree
+    display: flex
+    flex-direction: column
+    gap: 0.4em
+
+    .tree
+      margin-left: 0
+      padding-left: 0
+      border-left: none
+
+  .card
+    box-sizing: border-box
+    min-width: 0
+    padding: 0.3em 0.5em
+    border: 1px solid var(--pz-border-color, var(--panel-rule-color, rgba(128, 128, 128, 0.3)))
+    border-radius: var(--pz-radius-md, 6px)
+
+  // A compilation is a frame around its members; a map is the filled surface.
+  .card.container > .tree
+    margin-top: 0.35em
+
+  .card.leaf
+    background-color: var(--pz-panel-background-color, var(--panel-background-color))
+
+    // Nothing to expand, so no room held for the chevron
+    .expander-spacer
+      display: none
+
+  .card-run
+    list-style: none
+
+  .card-grid
+    display: grid
+    grid-template-columns: repeat(auto-fill, minmax(13em, 1fr))
+    gap: 0.4em
+    margin: 0
+    padding: 0
+    list-style: none
+
+  // The resolved marking belongs to the card, not its header row; a border
+  // and tint, without the rows' bar, which a whole card makes heavy
+  .tree-node.resolved
+    border-color: $content-color
+
+    > .node-row
+      box-shadow: none
+      background-color: transparent
+
+    :global(.bp6-dark) &
+      border-color: $content-color-dark
+
+  .tree-node.leaf.resolved
+    background-color: rgba($content-color, 0.08)
+
+    :global(.bp6-dark) &
+      background-color: rgba($content-color-dark, 0.12)
+
+  .standalone-group
+    border-top: none
+
+  .tier-label
+    margin-top: 0.1em
+
 /* --------------------------------------------------------------- selector */
 
 // The tree as a control: a button naming the selection, with the hierarchy

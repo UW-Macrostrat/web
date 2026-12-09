@@ -22,11 +22,19 @@ import {
 export interface CompilationTreeSource {
   graph: Atom<CompilationGraph>;
   focusSlug: WritableAtom<string | null, [string | null], unknown>;
-  /** Show only the selection's own tree, without its parents or siblings. */
-  focusAsRoot?: boolean;
+  /** Show only the selection's own tree, without its parents or siblings. An
+   * atom when the page lets the reader switch it. */
+  focusAsRoot?: boolean | Atom<boolean>;
 }
 
-export interface CompilationTreeAtoms extends CompilationTreeSource {
+export interface CompilationTreeAtoms
+  extends Omit<CompilationTreeSource, "focusAsRoot"> {
+  focusAsRoot: Atom<boolean>;
+  /** The selection, when the tree is scoped to it. */
+  scopedRoot: Atom<GraphNode | null>;
+  /** Scoped to a selection the graph lacks, as when nothing of it covers a
+   * point: the tree is then empty rather than unscoped. */
+  scopeAbsent: Atom<boolean>;
   /** Free text over slug, name and id. */
   searchText: PrimitiveAtom<string>;
   /** Scale bands to keep. Empty means all of them. */
@@ -88,7 +96,13 @@ function bySize(a: GraphNode | undefined, b: GraphNode | undefined): number {
 export function compilationTreeAtoms(
   source: CompilationTreeSource
 ): CompilationTreeAtoms {
-  const { graph, focusSlug, focusAsRoot = false } = source;
+  const { graph, focusSlug } = source;
+  let focusAsRoot: Atom<boolean>;
+  if (typeof source.focusAsRoot === "object") {
+    focusAsRoot = source.focusAsRoot;
+  } else {
+    focusAsRoot = atom(source.focusAsRoot ?? false);
+  }
 
   const searchText = atom("");
   const scaleFilter = atom<string[]>([]);
@@ -127,8 +141,13 @@ export function compilationTreeAtoms(
 
   /** The selection alone, when the tree is scoped to it. */
   const scopedRoot = atom<GraphNode | null>((get) => {
-    if (!focusAsRoot) return null;
+    if (!get(focusAsRoot)) return null;
     return get(focusNode);
+  });
+
+  const scopeAbsent = atom<boolean>((get) => {
+    if (!get(focusAsRoot) || get(focusSlug) == null) return false;
+    return get(focusNode) == null;
   });
 
   /** Compilations nothing contains, largest first, which puts `carto` at the
@@ -138,6 +157,7 @@ export function compilationTreeAtoms(
   const roots = atom<GraphNode[]>((get) => {
     const scoped = get(scopedRoot);
     if (scoped != null) return [scoped];
+    if (get(scopeAbsent)) return [];
     const claimed = new Set(get(graph).edges.map((e) => e.member_id));
     const showServed = get(servedAtTop);
     return get(graph)
@@ -205,7 +225,7 @@ export function compilationTreeAtoms(
    * one worth seeing. The NGS quadrangles sit here until something wraps them,
    * and a superseded map often lands here permanently. */
   const standaloneNodes = atom<GraphNode[]>((get) => {
-    if (get(scopedRoot) != null) return [];
+    if (get(scopedRoot) != null || get(scopeAbsent)) return [];
     const keep = get(matchingIds);
     return get(graph)
       .nodes.filter((n) => n.is_standalone)
@@ -293,6 +313,8 @@ export function compilationTreeAtoms(
     graph,
     focusSlug,
     focusAsRoot,
+    scopedRoot,
+    scopeAbsent,
     searchText,
     scaleFilter,
     servedAtTop,

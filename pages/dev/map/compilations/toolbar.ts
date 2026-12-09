@@ -1,6 +1,6 @@
 /** The page's toolbar, in two rows as the data panel's is: the controls
  * (search, scale filter, display settings, an admin's edit controls), then,
- * when set, the focus and the location as clearable tags. */
+ * when set, the inspected location as a clearable tag. */
 
 import { Spinner, Switch, Tag } from "@blueprintjs/core";
 import hyper from "@macrostrat/hyper";
@@ -15,18 +15,14 @@ import type { ReactNode } from "react";
 import { useIsAdmin } from "~/_utils/is-admin";
 
 import {
-  formatArea,
-  nodeName,
   ScaleFilter,
+  scaleOrder,
   TreeSearch,
-  type GraphNode,
 } from "~/components/compilation-tree";
 
 import { EditControls } from "./editor";
 import {
   expandMembersAtom,
-  focusNodeAtom,
-  focusSlugAtom,
   pointAtom,
   pointGraphAtom,
   showFacesAtom,
@@ -42,17 +38,15 @@ const h = hyper.styled(styles);
 
 export function CompilationToolbar() {
   const isAdmin = useIsAdmin();
-  const focusSlug = useAtomValue(focusSlugAtom);
   const point = useAtomValue(pointAtom);
 
   const controls: ToolbarItem[] = [
     {
       id: "search",
-      grow: true,
       pinned: true,
-      content: h(TreeSearch, { atoms: treeAtoms }),
+      content: h("div.toolbar-search", h(TreeSearch, { atoms: treeAtoms })),
     },
-    { id: "scale", priority: 1, content: h(ScaleFilter, { atoms: treeAtoms }) },
+    { id: "scale", pinned: true, content: h(ScaleButton) },
     { id: "display", pinned: true, content: h(DisplayButton) },
   ];
   const end: ToolbarItem[] = [];
@@ -62,9 +56,6 @@ export function CompilationToolbar() {
 
   // State rather than controls, so pinned: never folded out of sight
   const tags: ToolbarItem[] = [];
-  if (focusSlug != null) {
-    tags.push({ id: "focus", pinned: true, content: h(FocusTag) });
-  }
   if (point != null) {
     tags.push({ id: "point", pinned: true, content: h(PointTag) });
   }
@@ -82,6 +73,24 @@ export function CompilationToolbar() {
     h(Toolbar, { className: "toolbar-row", start: controls, end }),
     tagRow,
   ]);
+}
+
+/** The scale filter behind a button naming the selection, so it costs one
+ * button's width and drops to its icon when the bar is narrow. */
+function ScaleButton() {
+  const scales = useAtomValue(treeAtoms.scaleFilter);
+  let text = "All scales";
+  if (scales.length > 0) {
+    text = scaleOrder.filter((s) => scales.includes(s)).join(", ");
+  }
+  let intent: "primary" | "none" = "none";
+  if (scales.length > 0) intent = "primary";
+
+  return h(
+    ToolbarDropdown,
+    { content: h("div.scale-popover", h(ScaleFilter, { atoms: treeAtoms })) },
+    h(ToolbarButton, { icon: "filter", minimal: true, intent, text })
+  );
 }
 
 /** How the list is arranged and what the map draws of it: settings about the
@@ -143,53 +152,6 @@ function DisplayPanel() {
       "Off, a compilation is drawn as the units it presents — British Columbia once, not its two constituent maps. On, as the maps it resolves to.",
     ]),
   ]);
-}
-
-/** The focused compilation, whose tree is the only one shown. */
-function FocusTag() {
-  const [slug, setFocus] = useAtom(focusSlugAtom);
-  const node = useAtomValue(focusNodeAtom);
-  if (slug == null) return null;
-
-  // A slug outside the point's graph has no node, but is still focused.
-  let label = slug;
-  let title: string | undefined = undefined;
-  if (node != null) {
-    label = nodeName(node);
-    // The full name too, since a long one is cut short in the tag
-    title = `${label}\n${focusStats(node)}`;
-  }
-
-  return h(
-    Tag,
-    {
-      className: "state-tag",
-      icon: "layers",
-      intent: "primary",
-      minimal: true,
-      size: "large",
-      title,
-      onRemove: () => setFocus(null),
-    },
-    label
-  );
-}
-
-/** A leaf map has no members, so only a compilation gets a membership line. */
-function focusStats(node: GraphNode) {
-  const parts: string[] = [`${node.slug} #${node.source_id}`];
-  if (node.is_compilation) {
-    parts.push(`${node.n_members} members`);
-    if (node.n_sources !== node.n_members) {
-      parts.push(`${node.n_sources} maps`);
-    }
-  }
-  if (node.is_standalone) {
-    parts.push("in no compilation");
-  }
-  const area = formatArea(node.area_km);
-  if (area != null) parts.push(area);
-  return parts.join(" · ");
 }
 
 /** The inspected point, which narrows the tree to the maps covering it. */

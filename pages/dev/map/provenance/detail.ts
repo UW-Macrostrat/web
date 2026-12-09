@@ -93,7 +93,7 @@ function Header({ node }: { node: GraphNode }) {
       h(Link, { href: mapPageHref(node) }, "Map page"),
       h(
         Link,
-        { href: `/dev/map/compilations?focus=${node.slug}` },
+        { href: `/dev/map/compilations/${node.slug}` },
         "In compilations"
       ),
     ]),

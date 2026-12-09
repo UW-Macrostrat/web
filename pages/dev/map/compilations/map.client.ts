@@ -13,8 +13,7 @@
  * `expand` switches both from the units a compilation presents to the maps it
  * ultimately resolves to — the same distinction the carto tiles are drawn at.
  *
- * What the selection resolves to is drawn in the tree's blue, matched by `slug`
- * within the same sources, so selection costs no extra request.
+ * Both are scoped to the page's compilation, so the map shows what the list does.
  */
 
 import { burwellTileDomain, mapboxAccessToken } from "@macrostrat-web/settings";
@@ -43,7 +42,6 @@ import {
   focusSlugAtom,
   hiddenMemberSlugsAtom,
   pointAtom,
-  resolvedSlugsAtom,
   showCartoAtom,
   showFacesAtom,
   showFootprintsAtom,
@@ -152,7 +150,6 @@ function useOverlayStyles() {
   // — what both tile layers carry. Null means no filter, so draw everything.
   const visibleSlugs = useAtomValue(visibleSlugsAtom);
   const hiddenSlugs = useAtomValue(hiddenMemberSlugsAtom);
-  const resolvedSlugs = useAtomValue(resolvedSlugsAtom);
 
   return useMemo(() => {
     const styles = [];
@@ -166,14 +163,7 @@ function useOverlayStyles() {
     }
     if (showFootprints) {
       styles.push(
-        footprintStyle(
-          focusSlug,
-          expand,
-          inDarkMode,
-          visibleSlugs,
-          hiddenSlugs,
-          resolvedSlugs
-        )
+        footprintStyle(focusSlug, expand, inDarkMode, visibleSlugs, hiddenSlugs)
       );
     }
     return styles;
@@ -186,7 +176,6 @@ function useOverlayStyles() {
     showCarto,
     visibleSlugs,
     hiddenSlugs,
-    resolvedSlugs,
   ]);
 }
 
@@ -216,30 +205,20 @@ function footprintStyle(
   expand: boolean,
   inDarkMode: boolean,
   visible: string[] | null,
-  hidden: string[],
-  resolved: string[]
+  hidden: string[]
 ) {
   const tone = inDarkMode ? 235 : 30;
-  const grey = `rgb(${tone}, ${tone}, ${tone})`;
-  // Blue where the tree's row is blue, so list and map mark the same maps
-  const color = [
-    "case",
-    ["in", ["get", "slug"], ["literal", resolved]],
-    contentColor(inDarkMode),
-    grey,
-  ];
+  const color = `rgb(${tone}, ${tone}, ${tone})`;
   const filter = footprintFilter(visible, hidden);
+  const level = expand ? "map" : "member";
+  const tiles = `${burwellTileDomain}/dev/topology/maps/${slug}/{z}/{x}/{y}?level=${level}`;
 
   return {
     version: 8,
     sources: {
       "compilation-maps": {
         type: "vector",
-        tiles: [
-          `${burwellTileDomain}/dev/topology/maps/${slug}/{z}/{x}/{y}?level=${
-            expand ? "map" : "member"
-          }`,
-        ],
+        tiles: [tiles],
       },
     },
     layers: [

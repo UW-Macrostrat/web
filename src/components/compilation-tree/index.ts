@@ -25,7 +25,12 @@ export {
   type CompilationTreeAtoms,
   type CompilationTreeSource,
 } from "./state";
-export { CompilationTree, ScaleFilter, TreeSearch } from "./tree";
+export {
+  CompilationTree,
+  ScaleFilter,
+  TreeSearch,
+  type TreeLayout,
+} from "./tree";
 export {
   CompilationPath,
   CompilationSelector,
