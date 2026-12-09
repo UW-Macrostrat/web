@@ -35,7 +35,7 @@ export const siteSlots: Record<string, SlotSpec[]> = {
   ],
   "/about/brand": [],
   "/about/version-2": [],
-  "/about/scientific-approach": [],
+  "/about/approach": [],
   "/about/people": [
     { at: "directory", mode: "after", component: "ContributorDirectory", data: ["people"] },
   ],
