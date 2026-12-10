@@ -9,6 +9,19 @@ a single interface are recorded in that interface's own changelog, such as the
 [map interface changelog](map/changelog.md); the map's 4.x releases predate this
 file and are recorded only there.
 
+## 5.7.0
+
+_December 10, 2026_
+
+- Improve columns page styling
+- New documentation search index
+
+### Dev changes
+
+- Improve compilations page display
+- Updated feedback interface
+- Migrate package management to new version
+
 ## 5.6.0
 
 _November 30, 2026_
@@ -47,10 +60,9 @@ _November 2026_
 
 ## 5.5.1
 
-Added to worker display to admin interface.
+### Admin pages
 
-### Site
-
+- Added worker display to the admin interface.
 - The admin page's Services table lists each Celery worker's build, from api-v3's
   `/workers/version`, and links API v2 to its tags and changelog in the
   `macrostrat` repository.
@@ -59,13 +71,6 @@ Added to worker display to admin interface.
 
 _October 2026_
 
-### Site
-
-- `/dashboard/admin/tasks` runs management tasks (topology updates first) on the
-  worker, unattended, with their terminal output streamed live and a cancel that
-  ends a run like Ctrl-C. Each task has its own page at
-  `/dashboard/admin/tasks/<task>`, with its runs beneath it. Admin only; needs an
-  api_v3 with `/tasks`.
 - On column pages, the selected unit takes the accent color, matching the
   navigation map, and a second click deselects it.
 - On column pages, the "Unit details" setting chooses between the sidebar panel
@@ -77,6 +82,14 @@ _October 2026_
 - The map ingestion list no longer re-requests endlessly after a load error, and
   offers "Try again".
 - A map camera move mid-drag no longer ends the drag as a click.
+
+### Admin
+
+- `/dashboard/admin/tasks` runs management tasks (topology updates first) on the
+  worker, unattended, with their terminal output streamed live and a cancel that
+  ends a run like Ctrl-C. Each task has its own page at
+  `/dashboard/admin/tasks/<task>`, with its runs beneath it. Admin only; needs an
+  api_v3 with `/tasks`.
 
 ## 5.4.1
 
